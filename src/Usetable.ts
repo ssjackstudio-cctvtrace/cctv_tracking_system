@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import type {
+
   Branch,
   Camera,
   CctvEvent,
@@ -13,6 +14,7 @@ import type {
   Transaction,
   Visit,
 } from './types'
+import { dateTimeLocale } from './i18n'
 
 // Change a name here if your Supabase table is called something else
 export const TABLES = {
@@ -151,7 +153,7 @@ export async function deleteRow<K extends TableName>(table: K, id: string) {
 
 // ---------- Formatting ----------
 export const formatTime = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('en-MY') : '—'
+  iso ? new Date(iso).toLocaleString(dateTimeLocale()) : '—'
 
 export const shortId = (id: string | null) => (id ? id.slice(0, 8) : '—')
 

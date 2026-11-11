@@ -4,6 +4,7 @@ import { TABLES } from './Usetable'
 import type { Member } from './types'
 import { DetailList, GENDERS, StatusBadge, fmtDob, fmtLongDate, orDash } from './Peoplecards'
 import './Members.css'
+import { tr } from './i18n'
 
 // select member_id, member_no, full_name, phone_number, gender, dob, email, status, joined_at from member
 const COLUMNS = 'member_id, member_no, full_name, phone_number, gender, dob, email, consent_pdpa, status, joined_at'
@@ -42,7 +43,7 @@ function MemberCard({ member, onView }: { member: Member; onView: () => void }) 
       />
       <div className="mc-actions">
         <button type="button" className="mc-btn" onClick={onView}>
-          View Member Details
+          {tr("View Member Details")}
         </button>
       </div>
     </div>
@@ -65,7 +66,7 @@ export default function MemberPage({ onView }: { onView: (memberId: string) => v
         if (!cancelled) setMembers(rows)
       })
       .catch((err: unknown) => {
-        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Failed to load members')
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : tr('Failed to load members'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -88,41 +89,41 @@ export default function MemberPage({ onView }: { onView: (memberId: string) => v
 
   return (
     <>
-      <h1>Member</h1>
-      <p className="ds-lead">Search and view your members.</p>
+      <h1>{tr("Member")}</h1>
+      <p className="ds-lead">{tr("Search and view your members.")}</p>
 
       <div className="mp-toolbar mp-toolbar--member">
         <input
           type="search"
           className="mp-search"
-          placeholder="Search member no, name or email"
-          aria-label="Search member"
+          placeholder={tr("Search member no, name or email")}
+          aria-label={tr("Search member")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select className="mp-select" aria-label="Filter by gender" value={gender} onChange={(e) => setGender(e.target.value)}>
-          <option value="">All genders</option>
+        <select className="mp-select" aria-label={tr("Filter by gender")} value={gender} onChange={(e) => setGender(e.target.value)}>
+          <option value="">{tr("All genders")}</option>
           {GENDERS.map((g) => (
             <option key={g} value={g}>
-              {g}
+              {tr(g)}
             </option>
           ))}
         </select>
-        <select className="mp-select" aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">All statuses</option>
+        <select className="mp-select" aria-label={tr("Filter by status")} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">{tr("All statuses")}</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {tr(s)}
             </option>
           ))}
         </select>
       </div>
 
-      {loading && <p className="ds-empty">Loading…</p>}
-      {loadError && <p className="ds-error">Failed to load members: {loadError}</p>}
-      {!loading && !loadError && members.length === 0 && <p className="ds-empty">No members found.</p>}
+      {loading && <p className="ds-empty">{tr("Loading…")}</p>}
+      {loadError && <p className="ds-error">{tr("Failed to load members:")} {loadError}</p>}
+      {!loading && !loadError && members.length === 0 && <p className="ds-empty">{tr("No members found.")}</p>}
       {!loading && members.length > 0 && filtered.length === 0 && (
-        <p className="ds-empty">No members match your search.</p>
+        <p className="ds-empty">{tr("No members match your search.")}</p>
       )}
 
       <div className="mp-grid">

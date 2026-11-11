@@ -1,4 +1,5 @@
 import { formatLongDate } from './Cameradetails'
+import { tr } from './i18n'
 
 // Date filter of Camera page → Suspicious same person (Suspects.tsx, StaffReview.tsx, StaffTrack.tsx)
 
@@ -22,4 +23,4 @@ export const dayRange = (day: string): [string, string] => {
 }
 
 // "today", or "on 3 November 2026" for another date (for the section texts)
-export const dayWords = (day: string) => (day === todayDay() ? 'today' : `on ${fmtDayLong(day)}`)
+export const dayWords = (day: string) => (day === todayDay() ? tr('today') : tr('on {0}', fmtDayLong(day)))

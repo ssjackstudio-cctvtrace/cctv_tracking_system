@@ -6,6 +6,7 @@ import { EDGE_COLUMNS, type EdgeDeviceRow } from './Edgedevicepage'
 import './Branches.css'
 import './Newbranch.css'
 import './Camera.css'
+import { tr } from './i18n'
 
 type Notice = { type: 'success' | 'error'; text: string }
 
@@ -26,9 +27,9 @@ export function isIpv4(value: string): boolean {
 // Friendly text for "duplicate value" errors from UNIQUE columns
 export function saveError(message: string, code?: string): string {
   if (code !== '23505') return message
-  if (message.includes('camera_name')) return 'This camera name is already used. Choose another name.'
-  if (message.includes('mac_address')) return 'A camera with this MAC address is already saved.'
-  if (message.includes('device_name')) return 'This edge box name is already used. Choose another name.'
+  if (message.includes('camera_name')) return tr('This camera name is already used. Choose another name.')
+  if (message.includes('mac_address')) return tr('A camera with this MAC address is already saved.')
+  if (message.includes('device_name')) return tr('This edge box name is already used. Choose another name.')
   return message
 }
 
@@ -72,7 +73,7 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) {
-          setNotice({ type: 'error', text: `Could not load AI edge boxes: ${error.message}` })
+          setNotice({ type: 'error', text: tr("Could not load AI edge boxes: {0}", error.message) })
           return
         }
         const rows = (data ?? []) as unknown as EdgeDeviceRow[]
@@ -90,16 +91,16 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
     setNotice(null)
 
     const camera_name = cameraName.trim()
-    if (!edgeChoice) return fail('Choose the AI edge box. None yet? Add one on the AI Edge Device page.')
-    if (!camera_name) return fail('Enter the camera name (Device name in the Tapo app).')
+    if (!edgeChoice) return fail(tr('Choose the AI edge box. None yet? Add one on the AI Edge Device page.'))
+    if (!camera_name) return fail(tr('Enter the camera name (Device name in the Tapo app).'))
 
     let mac_address: string | null = null
     if (mac.trim()) {
       mac_address = normaliseMac(mac)
-      if (!mac_address) return fail('MAC address must have 12 letters/digits, e.g. AA-BB-CC-DD-EE-FF.')
+      if (!mac_address) return fail(tr('MAC address must have 12 letters/digits, e.g. AA-BB-CC-DD-EE-FF.'))
     }
     const ip_address = ip.trim() || null
-    if (ip_address && !isIpv4(ip_address)) return fail('IP address must look like 192.168.1.50.')
+    if (ip_address && !isIpv4(ip_address)) return fail(tr('IP address must look like 192.168.1.50.'))
 
     setSaving(true)
 
@@ -122,11 +123,11 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
     setSaving(false)
 
     if (error || !data) {
-      return fail(`Failed to save the camera ${camera_name}: ${saveError(error?.message ?? 'no row returned', error?.code)}`)
+      return fail(tr("Failed to save the camera {0}: {1}", camera_name, saveError(error?.message ?? tr('no row returned'), error?.code)))
     }
 
     setSavedEdgeId(edge_device_id)
-    setNotice({ type: 'success', text: `The camera ${camera_name} is saved successfully` })
+    setNotice({ type: 'success', text: tr("The camera {0} is saved successfully", camera_name) })
     onSaved(branchId, data as Camera)
   }
 
@@ -135,13 +136,12 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
   return (
     <>
       <button type="button" className="cam-back" onClick={onBack}>
-        ← Back to Camera
+        {tr("← Back to Camera")}
       </button>
 
-      <h1>Add Camera</h1>
+      <h1>{tr("Add Camera")}</h1>
       <p className="ds-lead">
-        Copy the details from the Tapo app: camera → ⚙️ Settings → Device Info. The camera's username and
-        password are not saved here; they go in <code>edge/.env</code> on the AI edge box.
+        {tr("Copy the details from the Tapo app: camera → ⚙️ Settings → Device Info. The camera's username and password are not saved here; they go in")} <code>{tr("edge/.env")}</code> {tr("on the AI edge box.")}
       </p>
 
       {notice && (
@@ -153,14 +153,13 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
       {saved && (
         <section className="ds-panel cam-saved">
           <p>
-            Put this AI edge box id in <code>edge/.env</code> as <code>EDGE_DEVICE_ID</code>, then run{' '}
-            <code>python main.py</code>. The camera screen appears within a few seconds after the AI edge box
-            sends its first picture.
+            {tr("Put this AI edge box id in")} <code>{tr("edge/.env")}</code> {tr("as")} <code>{tr("EDGE_DEVICE_ID")}</code>{tr(", then run")}{' '}
+            <code>{tr("python main.py")}</code>{tr(". The camera screen appears within a few seconds after the AI edge box sends its first picture.")}
           </p>
           <p className="cam-saved-id">
-            <code>EDGE_DEVICE_ID={savedEdgeId}</code>
+            <code>{tr("EDGE_DEVICE_ID=")}{savedEdgeId}</code>
             <button type="button" className="cam-toggle" onClick={() => navigator.clipboard?.writeText(`EDGE_DEVICE_ID=${savedEdgeId}`)}>
-              Copy
+              {tr("Copy")}
             </button>
           </p>
         </section>
@@ -169,66 +168,66 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
       <section className="ds-panel nb-panel cam-form">
         <div className="nb-grid">
           <label className="nb-field">
-            <span>AI Edge Box</span>
+            <span>{tr("AI Edge Box")}</span>
             <select value={edgeChoice} disabled={saved} onChange={(e) => setEdgeChoice(e.target.value)}>
-              {edgeDevices.length === 0 && <option value="">No AI edge boxes yet</option>}
+              {edgeDevices.length === 0 && <option value="">{tr("No AI edge boxes yet")}</option>}
               {edgeDevices.map((d) => (
                 <option key={d.edge_device_id} value={d.edge_device_id}>
                   {d.device_name}
                 </option>
               ))}
             </select>
-            <small className="nb-hint">The box that reads this camera's video. Add boxes on the AI Edge Device page.</small>
+            <small className="nb-hint">{tr("The box that reads this camera's video. Add boxes on the AI Edge Device page.")}</small>
           </label>
 
           <label className="nb-field">
-            <span>Branch</span>
+            <span>{tr("Branch")}</span>
             <select value={branchId} disabled>
               <option value={branchId}>{edge?.branch?.branch_name ?? '—'}</option>
             </select>
-            <small className="nb-hint">Set by the AI edge box selected.</small>
+            <small className="nb-hint">{tr("Set by the AI edge box selected.")}</small>
           </label>
 
           <label className="nb-field">
-            <span>Camera name (Tapo device name)</span>
+            <span>{tr("Camera name (Tapo device name)")}</span>
             <input
               value={cameraName}
               disabled={saved}
               onChange={(e) => setCameraName(e.target.value)}
-              placeholder="e.g. ABT-Entrance"
+              placeholder={tr("e.g. ABT-Entrance")}
             />
           </label>
 
           <label className="nb-field">
-            <span>Tapo model (optional)</span>
-            <input value={tapoModel} disabled={saved} onChange={(e) => setTapoModel(e.target.value)} placeholder="e.g. C200" />
+            <span>{tr("Tapo model (optional)")}</span>
+            <input value={tapoModel} disabled={saved} onChange={(e) => setTapoModel(e.target.value)} placeholder={tr("e.g. C200")} />
           </label>
 
           <label className="nb-field">
-            <span>MAC address (optional)</span>
-            <input value={mac} disabled={saved} onChange={(e) => setMac(e.target.value)} placeholder="e.g. AA-BB-CC-DD-EE-FF" />
+            <span>{tr("MAC address (optional)")}</span>
+            <input value={mac} disabled={saved} onChange={(e) => setMac(e.target.value)} placeholder={tr("e.g. AA-BB-CC-DD-EE-FF")} />
           </label>
 
           <label className="nb-field">
-            <span>IP address</span>
-            <input value={ip} disabled={saved} onChange={(e) => setIp(e.target.value)} placeholder="e.g. 192.168.1.50" />
-            <small className="nb-hint">The same IP you used in VLC. Fix it in your router so it never changes.</small>
+            <span>{tr("IP address")}</span>
+            <input value={ip} disabled={saved} onChange={(e) => setIp(e.target.value)} placeholder={tr("e.g. 192.168.1.50")} />
+            <small className="nb-hint">{tr("The same IP you used in VLC. Fix it in your router so it never changes.")}</small>
           </label>
 
           <label className="nb-field">
-            <span>Stream</span>
+            <span>{tr("Stream")}</span>
             <select value={streamPath} disabled={saved} onChange={(e) => setStreamPath(e.target.value as 'stream1' | 'stream2')}>
-              <option value="stream2">stream2 (lower quality, recommended)</option>
-              <option value="stream1">stream1 (full quality)</option>
+              <option value="stream2">{tr("stream2 (lower quality, recommended)")}</option>
+              <option value="stream1">{tr("stream1 (full quality)")}</option>
             </select>
           </label>
 
           <label className="nb-field">
-            <span>Status</span>
+            <span>{tr("Status")}</span>
             <select value="Inactive" disabled>
-              <option value="Inactive">Inactive</option>
+              <option value="Inactive">{tr("Inactive")}</option>
             </select>
-            <small className="nb-hint">Set automatically: Active while the AI edge box receives the camera's open picture.</small>
+            <small className="nb-hint">{tr("Set automatically: Active while the AI edge box receives the camera's open picture.")}</small>
           </label>
         </div>
       </section>
@@ -236,11 +235,11 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
       <div className="nb-footer">
         {saved ? (
           <button type="button" className="nb-save" onClick={onBack}>
-            Done
+            {tr("Done")}
           </button>
         ) : (
           <button type="button" className="nb-save" disabled={saving || edgeDevices.length === 0} onClick={handleSave}>
-            {saving ? 'Saving…' : 'Save camera'}
+            {saving ? tr('Saving…') : tr('Save camera')}
           </button>
         )}
       </div>

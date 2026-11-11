@@ -3,6 +3,7 @@ import { setAdminToken, supabase } from './lib/supabase'
 import Dashboard from './dashboard'
 import LoginPage from './Loginpage'
 import './Login.css'
+import { tr, useLang } from './i18n'
 
 const TOKEN_KEY = 'cctv_admin_token'
 const EXPIRES_AT_KEY = 'cctv_admin_expires_at' // when the session ends (ms): last activity + 10 min
@@ -51,6 +52,7 @@ function saveExpiresAt(time: number | null) {
 
 // Start on the admin sign-in page; show the dashboard only to signed-in admins
 export default function App() {
+  useLang() // redraw everything (sign-in page included) when the language changes
   const [adminName, setAdminName] = useState<string | null>(null)
   const [ready, setReady] = useState(false) // saved session checked
   const [sessionNotice, setSessionNotice] = useState('') // shown on the sign-in page
@@ -178,7 +180,7 @@ export default function App() {
     const { data, error } = await supabase.rpc('admin_login', { p_name: name, p_password: password })
     if (error) return error.message
     const result = data as { token: string; admin_name: string; expires_at?: string } | null
-    if (!result) return 'Wrong admin name or password.'
+    if (!result) return tr('Wrong admin name or password.')
     saveExpiresAt(Date.now() + IDLE_LIMIT_MS)
     setAdminToken(result.token)
     saveToken(result.token)
@@ -208,7 +210,7 @@ export default function App() {
   if (!ready) {
     return (
       <div className="lg">
-        <p className="lg-loading">Loading…</p>
+        <p className="lg-loading">{tr("Loading…")}</p>
       </div>
     )
   }
@@ -227,17 +229,17 @@ export default function App() {
             aria-labelledby="idle-title"
             aria-describedby="idle-text"
           >
-            <h2 id="idle-title">Are you still there?</h2>
+            <h2 id="idle-title">{tr("Are you still there?")}</h2>
             <p id="idle-text">
-              You have been inactive for 8 minutes. You will be signed out in{' '}
-              <strong>{formatCountdown(warningLeft)}</strong>. Do you want to stay signed in?
+              {tr("You have been inactive for 8 minutes. You will be signed out in")}{' '}
+              <strong>{formatCountdown(warningLeft)}</strong>{tr(". Do you want to stay signed in?")}
             </p>
             <div className="idle-actions">
               <button type="button" className="idle-btn idle-btn-primary" autoFocus onClick={staySignedIn}>
-                Yes, stay signed in
+                {tr("Yes, stay signed in")}
               </button>
               <button type="button" className="idle-btn" onClick={() => void signOut()}>
-                Sign out
+                {tr("Sign out")}
               </button>
             </div>
           </div>

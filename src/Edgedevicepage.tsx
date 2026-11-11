@@ -4,6 +4,7 @@ import { TABLES, edgeStatusNow } from './Usetable'
 import type { Branch, EdgeDevice } from './types'
 import './Branches.css'
 import './Edgedevice.css'
+import { tr, dateLocale, timeLocale } from './i18n'
 
 // select ed.device_name, b.branch_name, ed.status, ed.last_heartbeat, ed.created_at
 // from edge_device ed join branch b on ed.branch_id = b.branch_id
@@ -24,7 +25,7 @@ type Notice = { type: 'success' | 'error'; text: string }
 // DD Month YYYY HH:MM:SS AM/PM, e.g. 05 March 2026 03:45:12 PM
 export const formatDate = (iso: string | null) =>
   iso
-    ? `${new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })} ${new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}`
+    ? `${new Date(iso).toLocaleDateString(dateLocale(), { day: '2-digit', month: 'long', year: 'numeric' })} ${new Date(iso).toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}`
     : '—'
 
 export function TickIcon() {
@@ -67,7 +68,7 @@ function TrashIcon() {
 
 // Online = green pad, Offline = grey pad
 export function EdgeStatus({ status }: { status: string }) {
-  return <span className={`ed-status ed-status--${status === 'Online' ? 'online' : 'offline'}`}>{status}</span>
+  return <span className={`ed-status ed-status--${status === 'Online' ? 'online' : 'offline'}`}>{tr(status)}</span>
 }
 
 function EdgeDeviceCard({
@@ -87,17 +88,17 @@ function EdgeDeviceCard({
 
       <div className="bc-details">
         <div className="bc-row">
-          <span className="bc-label">Created</span>
+          <span className="bc-label">{tr("Created")}</span>
           <span className="bc-colon">:</span>
           <span className="bc-value">{formatDate(device.created_at)}</span>
         </div>
         <div className="bc-row">
-          <span className="bc-label">Last heartbeat</span>
+          <span className="bc-label">{tr("Last heartbeat")}</span>
           <span className="bc-colon">:</span>
           <span className="bc-value">{formatDate(device.last_heartbeat)}</span>
         </div>
         <div className="bc-row">
-          <span className="bc-label">Status</span>
+          <span className="bc-label">{tr("Status")}</span>
           <span className="bc-colon">:</span>
           <span className="bc-value">
             <EdgeStatus status={edgeStatusNow(device)} />
@@ -108,11 +109,11 @@ function EdgeDeviceCard({
       <div className="actions">
         <button className="bc-btn bc-btn-view" disabled={busy} onClick={() => onManage(device.edge_device_id)}>
           <EditIcon />
-          View &amp; Edit
+          {tr("View & Edit")}
         </button>
         <button className="bc-btn bc-btn-delete" disabled={busy} onClick={() => onDelete(device)}>
           <TrashIcon />
-          Delete
+          {tr("Delete")}
         </button>
       </div>
     </div>
@@ -174,7 +175,7 @@ export default function EdgeDevicePage({ onAdd, onManage }: Props) {
     if (!toDelete) return
     const device = toDelete
     const fail = (reason: string) =>
-      setNotice({ type: 'error', text: `Failed to delete the AI edge box ${device.device_name}: ${reason}` })
+      setNotice({ type: 'error', text: tr("Failed to delete the AI edge box {0}: {1}", device.device_name, reason) })
 
     setBusy(true)
     const { data, error } = await supabase
@@ -187,23 +188,23 @@ export default function EdgeDevicePage({ onAdd, onManage }: Props) {
 
     if (error) {
       console.error('Delete AI edge box failed:', error)
-      fail(error.code === '23503' ? 'cameras are still linked to this AI edge box' : error.message)
+      fail(error.code === '23503' ? tr('cameras are still linked to this AI edge box') : error.message)
       return
     }
     // RLS can block silently: no error, but zero rows come back
     if (!data || data.length === 0) {
-      fail('permission denied (check the delete policy on the edge_device table)')
+      fail(tr('permission denied (check the delete policy on the edge_device table)'))
       return
     }
 
     setDevices((prev) => prev.filter((d) => d.edge_device_id !== device.edge_device_id))
-    setNotice({ type: 'success', text: `The AI edge box ${device.device_name} is deleted successfully` })
+    setNotice({ type: 'success', text: tr("The AI edge box {0} is deleted successfully", device.device_name) })
   }
 
   return (
     <>
-      <h1>AI Edge Device</h1>
-      <p className="ds-lead">Search, view and manage the AI edge boxes in your branches.</p>
+      <h1>{tr("AI Edge Device")}</h1>
+      <p className="ds-lead">{tr("Search, view and manage the AI edge boxes in your branches.")}</p>
 
       {notice && (
         <p className={`bp-notice bp-notice-${notice.type}`} role="status">
@@ -216,18 +217,18 @@ export default function EdgeDevicePage({ onAdd, onManage }: Props) {
         <input
           type="search"
           className="bp-search"
-          placeholder="Search AI edge box"
-          aria-label="Search AI edge box"
+          placeholder={tr("Search AI edge box")}
+          aria-label={tr("Search AI edge box")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <select
           className="bp-select ed-branch"
-          aria-label="Filter by branch"
+          aria-label={tr("Filter by branch")}
           value={branchFilter}
           onChange={(e) => setBranchFilter(e.target.value)}
         >
-          <option value="">All branches</option>
+          <option value="">{tr("All branches")}</option>
           {branches.map((b) => (
             <option key={b.branch_id} value={b.branch_id}>
               {b.branch_name}
@@ -236,24 +237,24 @@ export default function EdgeDevicePage({ onAdd, onManage }: Props) {
         </select>
         <select
           className="bp-select ed-statusfilter"
-          aria-label="Filter by status"
+          aria-label={tr("Filter by status")}
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
-          <option value="">All statuses</option>
-          <option value="Online">Online</option>
-          <option value="Offline">Offline</option>
+          <option value="">{tr("All statuses")}</option>
+          <option value="Online">{tr("Online")}</option>
+          <option value="Offline">{tr("Offline")}</option>
         </select>
         <button type="button" className="bp-add ed-add" onClick={onAdd}>
-          + Add AI edge box
+          {tr("+ Add AI edge box")}
         </button>
       </div>
 
-      {loading && <p className="ds-empty">Loading…</p>}
-      {loadError && <p className="ds-error">Failed to load AI edge boxes: {loadError}</p>}
-      {!loading && !loadError && devices.length === 0 && <p className="ds-empty">No AI edge boxes found.</p>}
+      {loading && <p className="ds-empty">{tr("Loading…")}</p>}
+      {loadError && <p className="ds-error">{tr("Failed to load AI edge boxes:")} {loadError}</p>}
+      {!loading && !loadError && devices.length === 0 && <p className="ds-empty">{tr("No AI edge boxes found.")}</p>}
       {!loading && devices.length > 0 && filtered.length === 0 && (
-        <p className="ds-empty">No AI edge boxes match your search.</p>
+        <p className="ds-empty">{tr("No AI edge boxes match your search.")}</p>
       )}
 
       <div className="bp-grid">
@@ -265,13 +266,13 @@ export default function EdgeDevicePage({ onAdd, onManage }: Props) {
       {toDelete && (
         <div className="bp-overlay">
           <div className="bp-dialog" role="alertdialog" aria-modal="true" aria-labelledby="ed-confirm-text">
-            <p id="ed-confirm-text">Are you sure want to delete the AI edge box {toDelete.device_name}?</p>
+            <p id="ed-confirm-text">{tr("Are you sure want to delete the AI edge box")} {toDelete.device_name}?</p>
             <div className="actions">
               <button className="bc-btn bc-btn-danger" disabled={busy} onClick={confirmDelete}>
-                Yes, delete
+                {tr("Yes, delete")}
               </button>
               <button className="bc-btn" autoFocus disabled={busy} onClick={() => setToDelete(null)}>
-                Cancel
+                {tr("Cancel")}
               </button>
             </div>
           </div>

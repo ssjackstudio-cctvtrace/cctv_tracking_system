@@ -6,6 +6,7 @@ import { CrossIcon, EDGE_COLUMNS, TickIcon, formatDate, type EdgeDeviceRow } fro
 import './Branches.css'
 import './Newbranch.css'
 import './Edgedevice.css'
+import { tr } from './i18n'
 
 type BranchOption = Pick<Branch, 'branch_id' | 'branch_name'>
 type Notice = { type: 'success' | 'error'; text: string }
@@ -30,7 +31,7 @@ function EdgeTitleIcon({ edit }: { edit?: boolean }) {
 
 // Friendly text for the UNIQUE device_name error
 function saveError(message: string, code?: string): string {
-  if (code === '23505' && message.includes('device_name')) return 'This device name is already used. Choose another name.'
+  if (code === '23505' && message.includes('device_name')) return tr('This device name is already used. Choose another name.')
   return message
 }
 
@@ -72,14 +73,14 @@ function EdgeFields({ name, setName, branchId, setBranchId, branches, status, la
     <section className="ds-panel nb-panel ed-form">
       <div className="nb-grid">
         <label className="nb-field">
-          <span>Device Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. JS-ABT-EDGE-01" />
+          <span>{tr("Device Name")}</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("e.g. JS-ABT-EDGE-01")} />
         </label>
 
         <label className="nb-field">
-          <span>Branch</span>
+          <span>{tr("Branch")}</span>
           <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-            {branches.length === 0 && <option value="">No branches yet</option>}
+            {branches.length === 0 && <option value="">{tr("No branches yet")}</option>}
             {branches.map((b) => (
               <option key={b.branch_id} value={b.branch_id}>
                 {b.branch_name}
@@ -89,19 +90,19 @@ function EdgeFields({ name, setName, branchId, setBranchId, branches, status, la
         </label>
 
         <label className="nb-field">
-          <span>Status</span>
-          <input value={status} disabled />
-          <small className="nb-hint">Set automatically: Online while the AI edge box is running.</small>
+          <span>{tr("Status")}</span>
+          <input value={tr(status)} disabled />
+          <small className="nb-hint">{tr("Set automatically: Online while the AI edge box is running.")}</small>
         </label>
 
         <label className="nb-field">
-          <span>Last Heartbeat</span>
+          <span>{tr("Last Heartbeat")}</span>
           <input value={lastHeartbeat} disabled />
-          <small className="nb-hint">Updated by the AI edge box every minute.</small>
+          <small className="nb-hint">{tr("Updated by the AI edge box every minute.")}</small>
         </label>
 
         <label className="nb-field">
-          <span>Created At</span>
+          <span>{tr("Created At")}</span>
           <input value={createdAt} disabled />
         </label>
       </div>
@@ -123,7 +124,7 @@ function BackButton({ onBack }: { onBack: () => void }) {
   return (
     <button type="button" className="bc-btn nb-back" onClick={onBack}>
       <ArrowLeftIcon />
-      Back to AI Edge Box
+      {tr("Back to AI Edge Box")}
     </button>
   )
 }
@@ -145,8 +146,8 @@ export function NewEdgeDevicePage({ onBack }: { onBack: () => void }) {
     const device_name = name.trim()
     const fail = (text: string) => setNotice({ type: 'error', text })
     setNotice(null)
-    if (!device_name) return fail('Enter the device name.')
-    if (!branchId) return fail('Choose the branch.')
+    if (!device_name) return fail(tr('Enter the device name.'))
+    if (!branchId) return fail(tr('Choose the branch.'))
 
     setSaving(true)
     // status, last_heartbeat and created_at keep their column defaults
@@ -158,9 +159,9 @@ export function NewEdgeDevicePage({ onBack }: { onBack: () => void }) {
     setSaving(false)
 
     if (error || !data) {
-      return fail(`Failed to save the AI edge box ${device_name}: ${saveError(error?.message ?? 'no row returned', error?.code)}`)
+      return fail(tr("Failed to save the AI edge box {0}: {1}", device_name, saveError(error?.message ?? tr('no row returned'), error?.code)))
     }
-    setNotice({ type: 'success', text: `The AI edge box ${device_name} is saved successfully` })
+    setNotice({ type: 'success', text: tr("The AI edge box {0} is saved successfully", device_name) })
     setName('')
   }
 
@@ -170,12 +171,12 @@ export function NewEdgeDevicePage({ onBack }: { onBack: () => void }) {
 
       <h1 className="nb-title">
         <EdgeTitleIcon />
-        New AI Edge Box
+        {tr("New AI Edge Box")}
       </h1>
-      <p className="ds-lead">Add the AI edge box that reads the cameras of a branch.</p>
+      <p className="ds-lead">{tr("Add the AI edge box that reads the cameras of a branch.")}</p>
 
       <NoticeBar notice={notice} />
-      {branchError && <p className="ds-error">Failed to load branches: {branchError}</p>}
+      {branchError && <p className="ds-error">{tr("Failed to load branches:")} {branchError}</p>}
 
       <EdgeFields
         name={name}
@@ -190,7 +191,7 @@ export function NewEdgeDevicePage({ onBack }: { onBack: () => void }) {
 
       <div className="nb-footer">
         <button type="button" className="nb-save" disabled={saving || branches.length === 0} onClick={handleSave}>
-          {saving ? 'Saving…' : 'Save AI Edge Box'}
+          {saving ? tr('Saving…') : tr('Save AI Edge Box')}
         </button>
       </div>
     </>
@@ -219,7 +220,7 @@ export function EditEdgeDevicePage({ edgeDeviceId, onBack }: { edgeDeviceId: str
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) setLoadError(error.message)
-        else if (!data) setLoadError('This AI edge box was not found.')
+        else if (!data) setLoadError(tr('This AI edge box was not found.'))
         else {
           const row = data as unknown as EdgeDeviceRow
           setDevice(row)
@@ -238,8 +239,8 @@ export function EditEdgeDevicePage({ edgeDeviceId, onBack }: { edgeDeviceId: str
     const device_name = name.trim()
     const fail = (text: string) => setNotice({ type: 'error', text })
     setNotice(null)
-    if (!device_name) return fail('Enter the device name.')
-    if (!branchId) return fail('Choose the branch.')
+    if (!device_name) return fail(tr('Enter the device name.'))
+    if (!branchId) return fail(tr('Choose the branch.'))
 
     setSaving(true)
     const { data, error } = await supabase
@@ -250,16 +251,16 @@ export function EditEdgeDevicePage({ edgeDeviceId, onBack }: { edgeDeviceId: str
     setSaving(false)
 
     if (error) {
-      return fail(`Failed to update the AI edge box ${device_name}: ${saveError(error.message, error.code)}`)
+      return fail(tr("Failed to update the AI edge box {0}: {1}", device_name, saveError(error.message, error.code)))
     }
     // RLS can block silently: no error, but zero rows come back
     if (!data || data.length === 0) {
-      return fail(`Failed to update the AI edge box ${device_name}: permission denied (check the update policy on the edge_device table)`)
+      return fail(tr("Failed to update the AI edge box {0}: permission denied (check the update policy on the edge_device table)", device_name))
     }
     const row = data[0] as unknown as EdgeDeviceRow
     setDevice(row)
     setName(row.device_name)
-    setNotice({ type: 'success', text: `The AI edge box ${device_name} is updated successfully` })
+    setNotice({ type: 'success', text: tr("The AI edge box {0} is updated successfully", device_name) })
   }
 
   return (
@@ -268,14 +269,14 @@ export function EditEdgeDevicePage({ edgeDeviceId, onBack }: { edgeDeviceId: str
 
       <h1 className="nb-title">
         <EdgeTitleIcon edit />
-        Edit AI Edge Box
+        {tr("Edit AI Edge Box")}
       </h1>
-      <p className="ds-lead">Change the device name or move the AI edge box to another branch.</p>
+      <p className="ds-lead">{tr("Change the device name or move the AI edge box to another branch.")}</p>
 
       <NoticeBar notice={notice} />
-      {branchError && <p className="ds-error">Failed to load branches: {branchError}</p>}
-      {loading && <p className="ds-empty">Loading…</p>}
-      {loadError && <p className="ds-error">Failed to load the AI edge box: {loadError}</p>}
+      {branchError && <p className="ds-error">{tr("Failed to load branches:")} {branchError}</p>}
+      {loading && <p className="ds-empty">{tr("Loading…")}</p>}
+      {loadError && <p className="ds-error">{tr("Failed to load the AI edge box:")} {loadError}</p>}
 
       {device && (
         <>
@@ -292,7 +293,7 @@ export function EditEdgeDevicePage({ edgeDeviceId, onBack }: { edgeDeviceId: str
 
           <div className="nb-footer">
             <button type="button" className="nb-save" disabled={saving} onClick={handleUpdate}>
-              {saving ? 'Updating…' : 'Update AI Edge Box'}
+              {saving ? tr('Updating…') : tr('Update AI Edge Box')}
             </button>
           </div>
         </>

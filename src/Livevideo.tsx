@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { getAdminToken } from './lib/supabase'
+import { tr } from './i18n'
 
 // Live video from the edge box (edge/edge/live_server.py), over a WebSocket.
 // Each message is one picture plus where each tracked person is in it.
@@ -141,7 +142,7 @@ export function LiveVideo({
     const connect = () => {
       const token = getAdminToken()
       if (!token) {
-        setState('failed', 'Not signed in')
+        setState('failed', tr('Not signed in'))
         return
       }
       setState(failures >= FAILED_AFTER ? 'failed' : 'connecting')
@@ -160,7 +161,7 @@ export function LiveVideo({
           }
           if (msg.type === 'db') cb.current.onSaved?.()
           else if (msg.type === 'status') setState(msg.live ? 'live' : 'off', msg.msg ?? '')
-          else if (msg.type === 'error') setState('failed', msg.msg ?? 'Live video refused')
+          else if (msg.type === 'error') setState('failed', msg.msg ?? tr('Live video refused'))
           return
         }
         const buf = e.data as ArrayBuffer
@@ -174,7 +175,7 @@ export function LiveVideo({
         if (stopped) return
         if (e.code === 4401) return // not signed in: stop trying until the page is opened again
         if (!gotSomething) failures++
-        if (failures >= FAILED_AFTER) setState('failed', 'Cannot reach the edge box live video')
+        if (failures >= FAILED_AFTER) setState('failed', tr('Cannot reach the edge box live video'))
         retry = setTimeout(connect, RETRY_MS)
       }
     }

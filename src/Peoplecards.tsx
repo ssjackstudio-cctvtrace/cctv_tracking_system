@@ -2,17 +2,19 @@
 import type { ReactNode } from 'react'
 import { Badge } from './Datatable'
 
+import { tr, dateLocale, timeLocale } from './i18n'
+
 export const GENDERS = ['Male', 'Female'] as const
 
 // DD Month YYYY, e.g. 05 March 2026
 export const fmtLongDate = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }) : '-'
+  iso ? new Date(iso).toLocaleDateString(dateLocale(), { day: '2-digit', month: 'long', year: 'numeric' }) : '-'
 
 // DD Month YYYY hh:mm AM/PM, e.g. 05 March 2026 03:45 PM
 export const fmtLongDateTime = (iso: string | null | undefined) => {
   if (!iso) return '-'
   const d = new Date(iso)
-  return `${fmtLongDate(iso)} ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}`
+  return `${fmtLongDate(iso)} ${d.toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit', hour12: true })}`
 }
 
 // Date of birth (a DATE, "YYYY-MM-DD") as DD Month YYYY, read as a local day
@@ -32,7 +34,7 @@ export function DetailList({ rows }: { rows: DetailRow[] }) {
     <div className="mc-details">
       {rows.map((r) => (
         <div className="mc-row" key={r.label}>
-          <span className="mc-label">{r.label}</span>
+          <span className="mc-label">{tr(r.label)}</span>
           <span className="mc-colon">:</span>
           <span className="mc-value">{r.value}</span>
         </div>

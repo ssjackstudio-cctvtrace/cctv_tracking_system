@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase'
 import DataTable, { Badge } from './Datatable'
 import { TABLES } from './Usetable'
 import { MATCH_SELECT_FULL, matchedName, matchedNo, recognisedBy, type RecognitionMatch } from './Recognition'
+import { tr, dateLocale, timeLocale } from './i18n'
 
 export type EventTab = 'cctv' | 'recognition'
 
@@ -50,12 +51,12 @@ type RecognitionEventRow = {
 // DD Month YYYY hh:mm:ss AM/PM, e.g. 05 March 2026 03:45:12 PM (event time)
 const fmtDateTime = (iso: string) => {
   const d = new Date(iso)
-  const date = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
-  return `${date} ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}`
+  const date = d.toLocaleDateString(dateLocale(), { day: '2-digit', month: 'long', year: 'numeric' })
+  return `${date} ${d.toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}`
 }
 // DD Month YYYY, e.g. 18 October 2026 (day = YYYY-MM-DD)
 const fmtDay = (day: string) =>
-  new Date(`${day}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
+  new Date(`${day}T00:00:00`).toLocaleDateString(dateLocale(), { day: '2-digit', month: 'long', year: 'numeric' })
 const pad = (n: number) => String(n).padStart(2, '0')
 const todayKey = () => {
   const d = new Date()
@@ -143,7 +144,8 @@ export function CctvEventsTable({
       rows={t.rows}
       loading={t.loading}
       error={t.error}
-      emptyMessage="No CCTV events found."
+      emptyMessage={tr("No CCTV events found.")}
+      align="center"
       rowKey={(r) => r.cctv_event_id}
       columns={[
         { header: 'Camera', render: (r) => r.camera?.camera_name ?? '—' },
@@ -156,11 +158,11 @@ export function CctvEventsTable({
         { header: 'Position', render: (r) => r.visit?.staff?.position ?? '-' },
         { header: 'Member No.', render: (r) => r.visit?.member?.member_no ?? '-' },
         { header: 'Member Name', render: (r) => r.visit?.member?.full_name ?? '-' },
-        { header: 'Gender (est.)', render: (r) => r.visit?.est_gender ?? '—' },
+        { header: 'Gender (est.)', render: (r) => tr(r.visit?.est_gender ?? '—') },
         { header: 'Age (est.)', render: (r) => r.visit?.est_age ?? '—' },
         { header: 'Demographic score', render: (r) => fmt2(r.visit?.demographic_score) },
         { header: 'Direction', render: (r) => <Badge text={r.direction} /> },
-        { header: 'Track region', render: (r) => r.track_region ?? '—' },
+        { header: 'Track region', render: (r) => tr(r.track_region ?? '—') },
         { header: 'Confidence', render: (r) => `${fmt2(r.confidence)}%` },
         { header: 'Event time', render: (r) => fmtDateTime(r.event_time) },
       ]}
@@ -206,7 +208,8 @@ function RecognitionEventsTable({
       rows={t.rows}
       loading={t.loading}
       error={t.error}
-      emptyMessage="No recognition events found."
+      emptyMessage={tr("No recognition events found.")}
+      align="center"
       rowKey={(r) => r.recognition_event_id}
       columns={[
         { header: 'Camera', render: (r) => r.camera?.camera_name ?? '—' },
@@ -214,7 +217,7 @@ function RecognitionEventsTable({
         { header: 'Track ID', render: (r) => r.visit?.track_id ?? '—' },
         { header: 'Tapo model', render: (r) => r.camera?.tapo_model ?? '—' },
         { header: 'Visit type', render: (r) => (r.visit ? <Badge text={r.visit.visit_type} /> : '—') },
-        { header: 'Gender (est.)', render: (r) => r.visit?.est_gender ?? '—' },
+        { header: 'Gender (est.)', render: (r) => tr(r.visit?.est_gender ?? '—') },
         { header: 'Age (est.)', render: (r) => r.visit?.est_age ?? '—' },
         { header: 'Demographic score', render: (r) => fmt2(r.visit?.demographic_score) },
         { header: 'Member / Staff no.', render: (r) => matchedNo(r) },
@@ -242,8 +245,8 @@ function DayFilter({ day, onChange }: { day: string; onChange: (day: string) => 
   }
   return (
     <div className="ev-datefilter">
-      <span className="ev-datefilter-label">Date</span>
-      <button type="button" className="ev-datefilter-button" onClick={open} aria-label={`Date: ${fmtDay(day)}. Change date`}>
+      <span className="ev-datefilter-label">{tr("Date")}</span>
+      <button type="button" className="ev-datefilter-button" onClick={open} aria-label={tr("Date: {0}. Change date", fmtDay(day))}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="5" width="18" height="16" rx="2" />
           <path d="M3 10h18M8 3v4M16 3v4" />
@@ -262,7 +265,7 @@ function DayFilter({ day, onChange }: { day: string; onChange: (day: string) => 
       />
       {day !== todayKey() && (
         <button type="button" className="ds-datefilter-clear" onClick={() => onChange(todayKey())}>
-          Today
+          {tr("Today")}
         </button>
       )}
     </div>
@@ -284,13 +287,13 @@ function SelectFilter({
   onChange: (value: string) => void
 }) {
   return (
-    <label className="ev-select" title={disabled ? `${label} is only recorded for CCTV events` : undefined}>
+    <label className="ev-select" title={disabled ? tr("{0} is only recorded for CCTV events", label) : undefined}>
       <span className="ev-datefilter-label">{label}</span>
       <select value={disabled ? '' : value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        <option value="">All</option>
+        <option value="">{tr("All")}</option>
         {options.map((o) => (
           <option key={o} value={o}>
-            {o}
+            {tr(o)}
           </option>
         ))}
       </select>
@@ -326,7 +329,7 @@ export default function EventsPage({ initialTab = 'cctv', initialDay }: { initia
       })
       .catch((err: unknown) => {
         if (cancelled) return
-        setBranchError(err instanceof Error ? err.message : 'Failed to load the branches')
+        setBranchError(err instanceof Error ? err.message : tr('Failed to load the branches'))
         setBranches([])
       })
     return () => {
@@ -337,7 +340,7 @@ export default function EventsPage({ initialTab = 'cctv', initialDay }: { initia
     const f = FILTER_OPTIONS.find((o) => o.key === key)!
     return (
       <SelectFilter
-        label={f.label}
+        label={tr(f.label)}
         value={filters[key]}
         options={f.options}
         disabled={f.cctvOnly && tab === 'recognition'}
@@ -347,10 +350,10 @@ export default function EventsPage({ initialTab = 'cctv', initialDay }: { initia
   }
   return (
     <>
-      <h1>Event History</h1>
-      <p className="ds-lead">Activity detected by the cameras on {fmtDay(day)}.</p>
+      <h1>{tr("Event History")}</h1>
+      <p className="ds-lead">{tr("Activity detected by the cameras on")} {fmtDay(day)}.</p>
       <div className="ds-filters">
-        <select aria-label="Filter by branch" value={branch} onChange={(e) => setBranch(e.target.value)}>
+        <select aria-label={tr("Filter by branch")} value={branch} onChange={(e) => setBranch(e.target.value)}>
           {(branches ?? []).map((b) => (
             <option key={b.branch_id} value={b.branch_id}>
               {b.branch_name}
@@ -358,14 +361,14 @@ export default function EventsPage({ initialTab = 'cctv', initialDay }: { initia
           ))}
         </select>
       </div>
-      {branchError && <p className="ds-error">The branches failed to load: {branchError}</p>}
+      {branchError && <p className="ds-error">{tr("The branches failed to load:")} {branchError}</p>}
       <div className="ev-toolbar">
         <div className="tabs">
           <button className={tab === 'cctv' ? 'active' : ''} onClick={() => setTab('cctv')}>
-            CCTV Event
+            {tr("CCTV Event")}
           </button>
           <button className={tab === 'recognition' ? 'active' : ''} onClick={() => setTab('recognition')}>
-            Recognition Event
+            {tr("Recognition Event")}
           </button>
         </div>
       </div>
@@ -384,7 +387,7 @@ export default function EventsPage({ initialTab = 'cctv', initialDay }: { initia
       <div className="event-log-scroll">
         {/* Wait for a branch so the tables never show every branch at once */}
         {!branch ? (
-          <p className="ds-empty">{branches === null ? 'Loading…' : 'No branches found.'}</p>
+          <p className="ds-empty">{branches === null ? tr('Loading…') : tr('No branches found.')}</p>
         ) : tab === 'cctv' ? (
           <CctvEventsTable day={day} branch={branch} filters={filters} />
         ) : (

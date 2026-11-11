@@ -6,6 +6,7 @@ import { STAFF_COLUMNS, type StaffRow } from './Staffpage'
 import { BackButton, GENDERS, StatusBadge } from './Peoplecards'
 import { StaffPhotos, photoReady, uploadStaffPhotos, type PendingPhoto } from './Staffphotos'
 import './Members.css'
+import { tr } from './i18n'
 
 type BranchOption = Pick<Branch, 'branch_id' | 'branch_name'>
 type Notice = { type: 'success' | 'error'; text: string }
@@ -71,9 +72,9 @@ const fromRow = (s: StaffRow): Form => ({
 
 // Friendly text for the database's checks
 function saveError(message: string, code?: string): string {
-  if (code === '23505' && message.includes('staff_no')) return 'This staff no is already used. Enter another staff no.'
-  if (message.includes('staff_resigned_status_check')) return 'A Resigned staff needs a Resigned at date.'
-  if (message.includes('staff_resigned_at_check')) return 'Resigned at cannot be before Designed at.'
+  if (code === '23505' && message.includes('staff_no')) return tr('This staff no is already used. Enter another staff no.')
+  if (message.includes('staff_resigned_status_check')) return tr('A Resigned staff needs a Resigned at date.')
+  if (message.includes('staff_resigned_at_check')) return tr('Resigned at cannot be before Designed at.')
   return message
 }
 
@@ -114,7 +115,7 @@ export default function StaffDetailsPage({
         .map((p) => failed.find((f) => f.key === p.key) ?? p),
     )
     setPhotosReload((n) => n + 1)
-    return failed.length ? `${failed.length} photo(s) could not be uploaded: ${failed[0].reason}` : ''
+    return failed.length ? tr("{0} photo(s) could not be uploaded: {1}", failed.length, failed[0].reason) : ''
   }
 
   const set = (key: keyof Form) => (e: { target: { value: string } }) =>
@@ -174,21 +175,21 @@ export default function StaffDetailsPage({
     const staff_no = form.staff_no.trim()
     const full_name = form.full_name.trim()
     const email = form.email.trim()
-    if (!staff_no) return fail('Enter the staff no.')
-    if (!full_name) return fail('Enter the staff name.')
-    if (!form.branch_id) return fail('Choose the branch.')
-    if (!form.status) return fail('Choose the status.')
-    if (!form.consent_pdpa) return fail('Choose whether the staff gave PDPA consent.')
+    if (!staff_no) return fail(tr('Enter the staff no.'))
+    if (!full_name) return fail(tr('Enter the staff name.'))
+    if (!form.branch_id) return fail(tr('Choose the branch.'))
+    if (!form.status) return fail(tr('Choose the status.'))
+    if (!form.consent_pdpa) return fail(tr('Choose whether the staff gave PDPA consent.'))
     if (form.consent_pdpa === 'Yes' && photos.some((p) => p.status === 'checking'))
-      return fail('Wait until every photo has been checked.')
+      return fail(tr('Wait until every photo has been checked.'))
     if (form.consent_pdpa === 'Yes' && photos.some((p) => p.status === 'ok' && !photoReady(p)))
-      return fail('Adjust every photo marked "Draw the boxes and choose the angle" (or remove it) before saving.')
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Enter a valid email, or leave it empty.')
+      return fail(tr('Adjust every photo marked "Draw the boxes and choose the angle" (or remove it) before saving.'))
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(tr('Enter a valid email, or leave it empty.'))
     if (form.dob && (form.dob < '1900-01-01' || form.dob > new Date().toISOString().slice(0, 10)))
-      return fail('Enter a valid date of birth.')
-    if (form.status === 'Resigned' && !form.resigned_at) return fail('A Resigned staff needs a Resigned at date.')
+      return fail(tr('Enter a valid date of birth.'))
+    if (form.status === 'Resigned' && !form.resigned_at) return fail(tr('A Resigned staff needs a Resigned at date.'))
     if (form.designed_at && form.resigned_at && form.resigned_at < form.designed_at)
-      return fail('Resigned at cannot be before Designed at.')
+      return fail(tr('Resigned at cannot be before Designed at.'))
 
     const values: Partial<StaffEditable> = {
       staff_no,
@@ -215,7 +216,7 @@ export default function StaffDetailsPage({
         const { data, error } = await supabase.from(TABLES.staff).insert(values).select('staff_id').single()
         if (error || !data) {
           setSaving(false)
-          return fail(`Failed to add the staff ${staff_no}: ${saveError(error?.message ?? 'no row returned', error?.code)}`)
+          return fail(tr("Failed to add the staff {0}: {1}", staff_no, saveError(error?.message ?? tr('no row returned'), error?.code)))
         }
         newId = (data as { staff_id: string }).staff_id
         setCreatedId(newId)
@@ -223,8 +224,8 @@ export default function StaffDetailsPage({
       const photoError = await savePhotos(newId)
       setSaving(false)
       if (photoError)
-        return fail(`The staff ${staff_no} is added, but ${photoError}. Click Save Staff to try the photos again.`)
-      setNotice({ type: 'success', text: `The staff ${staff_no} is added successfully` })
+        return fail(tr("The staff {0} is added, but {1}. Click Save Staff to try the photos again.", staff_no, photoError))
+      setNotice({ type: 'success', text: tr("The staff {0} is added successfully", staff_no) })
       onCreated?.(newId)
       return
     }
@@ -234,24 +235,24 @@ export default function StaffDetailsPage({
       .eq('staff_id', staffId)
       .select(STAFF_COLUMNS)
     if (error || !data || data.length === 0) setSaving(false)
-    if (error) return fail(`Failed to update the staff ${staff_no}: ${saveError(error.message, error.code)}`)
+    if (error) return fail(tr("Failed to update the staff {0}: {1}", staff_no, saveError(error.message, error.code)))
     // RLS can block silently: no error, but zero rows come back
-    if (!data || data.length === 0) return fail(`Failed to update the staff ${staff_no}: permission denied`)
+    if (!data || data.length === 0) return fail(tr("Failed to update the staff {0}: permission denied", staff_no))
     const row = data[0] as unknown as StaffRow
     const photoError = await savePhotos(staffId)
     setSaving(false)
     setStaff(row)
     setForm(fromRow(row))
-    if (photoError) return fail(`The staff ${staff_no} is updated, but ${photoError}`)
-    setNotice({ type: 'success', text: `The staff ${staff_no} is updated successfully` })
+    if (photoError) return fail(tr("The staff {0} is updated, but {1}", staff_no, photoError))
+    setNotice({ type: 'success', text: tr("The staff {0} is updated successfully", staff_no) })
   }
 
   return (
     <>
-      <BackButton label="Back to Staff page" onClick={onBack} />
-      <h1>{isNew ? 'Add Staff' : 'Staff Details'}</h1>
+      <BackButton label={tr("Back to Staff page")} onClick={onBack} />
+      <h1>{isNew ? tr('Add Staff') : tr('Staff Details')}</h1>
       <p className="ds-lead">
-        {isNew ? 'Fill in the details of the new staff.' : 'View and edit the details of this staff.'}
+        {isNew ? tr('Fill in the details of the new staff.') : tr('View and edit the details of this staff.')}
       </p>
 
       {notice && (
@@ -259,9 +260,9 @@ export default function StaffDetailsPage({
           {notice.text}
         </p>
       )}
-      {loading && <p className="ds-empty">Loading…</p>}
-      {error && <p className="ds-error">Failed to load the staff: {error}</p>}
-      {!isNew && !loading && !error && !staff && <p className="ds-empty">This staff was not found.</p>}
+      {loading && <p className="ds-empty">{tr("Loading…")}</p>}
+      {error && <p className="ds-error">{tr("Failed to load the staff:")} {error}</p>}
+      {!isNew && !loading && !error && !staff && <p className="ds-empty">{tr("This staff was not found.")}</p>}
 
       {(isNew || staff) && !loading && (
         <>
@@ -273,17 +274,17 @@ export default function StaffDetailsPage({
             )}
             <div className="sf-grid">
               <label className="sf-field">
-                <span>Staff No *</span>
-                <input value={form.staff_no} onChange={set('staff_no')} placeholder="e.g. JS-0001" />
+                <span>{tr("Staff No *")}</span>
+                <input value={form.staff_no} onChange={set('staff_no')} placeholder={tr("e.g. JS-0001")} />
               </label>
               <label className="sf-field">
-                <span>Staff Name *</span>
+                <span>{tr("Staff Name *")}</span>
                 <input value={form.full_name} onChange={set('full_name')} />
               </label>
               <label className="sf-field">
-                <span>Branch *</span>
+                <span>{tr("Branch *")}</span>
                 <select value={form.branch_id} onChange={set('branch_id')}>
-                  <option value="">Select branch</option>
+                  <option value="">{tr("Select branch")}</option>
                   {branches.map((b) => (
                     <option key={b.branch_id} value={b.branch_id}>
                       {b.branch_name}
@@ -292,47 +293,47 @@ export default function StaffDetailsPage({
                 </select>
               </label>
               <label className="sf-field">
-                <span>Position</span>
-                <input value={form.position} onChange={set('position')} placeholder="e.g. Cashier" />
+                <span>{tr("Position")}</span>
+                <input value={form.position} onChange={set('position')} placeholder={tr("e.g. Cashier")} />
               </label>
               <label className="sf-field">
-                <span>Phone number</span>
+                <span>{tr("Phone number")}</span>
                 <input type="tel" value={form.phone_number} onChange={set('phone_number')} />
               </label>
               <label className="sf-field">
-                <span>Email</span>
+                <span>{tr("Email")}</span>
                 <input type="email" value={form.email} onChange={set('email')} />
               </label>
               <label className="sf-field">
-                <span>Gender</span>
+                <span>{tr("Gender")}</span>
                 <select value={form.gender} onChange={set('gender')}>
-                  <option value="">Select gender</option>
+                  <option value="">{tr("Select gender")}</option>
                   {GENDERS.map((g) => (
                     <option key={g} value={g}>
-                      {g}
+                      {tr(g)}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="sf-field">
-                <span>Date of birth</span>
+                <span>{tr("Date of birth")}</span>
                 <input type="date" value={form.dob} onChange={set('dob')} />
               </label>
               <label className="sf-field">
-                <span>PDPA consent *</span>
+                <span>{tr("PDPA consent *")}</span>
                 <select value={form.consent_pdpa} onChange={set('consent_pdpa')}>
-                  <option value="">Select</option>
-                  <option value="Yes">Yes</option>
-                  <option value="No">No</option>
+                  <option value="">{tr("Select")}</option>
+                  <option value="Yes">{tr("Yes")}</option>
+                  <option value="No">{tr("No")}</option>
                 </select>
               </label>
               <label className="sf-field">
-                <span>Status *</span>
+                <span>{tr("Status *")}</span>
                 <select value={form.status} onChange={set('status')}>
-                  <option value="">Select status</option>
+                  <option value="">{tr("Select status")}</option>
                   {STATUSES.map((s) => (
                     <option key={s} value={s}>
-                      {s}
+                      {tr(s)}
                     </option>
                   ))}
                 </select>
@@ -347,21 +348,21 @@ export default function StaffDetailsPage({
                 />
               )}
               <label className="sf-field">
-                <span>Designed at</span>
+                <span>{tr("Designed at")}</span>
                 <input type="datetime-local" value={form.designed_at} onChange={set('designed_at')} />
-                {isNew && <small>Leave empty to use the time it is saved.</small>}
+                {isNew && <small>{tr("Leave empty to use the time it is saved.")}</small>}
               </label>
               <label className="sf-field">
-                <span>Resigned at</span>
+                <span>{tr("Resigned at")}</span>
                 <input type="datetime-local" value={form.resigned_at} onChange={set('resigned_at')} />
-                <small>Needed when the status is Resigned.</small>
+                <small>{tr("Needed when the status is Resigned.")}</small>
               </label>
             </div>
           </section>
 
           <div className="sf-footer">
             <button type="button" className="mc-btn sf-save" disabled={saving} onClick={handleSave}>
-              {saving ? 'Saving…' : isNew ? 'Save Staff' : 'Update Staff'}
+              {saving ? tr('Saving…') : isNew ? tr('Save Staff') : tr('Update Staff')}
             </button>
           </div>
         </>

@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase'
 import type { Branch } from './types'
 import BranchCard from './BranchCard'
 import './Branches.css'
+import { tr } from './i18n'
 
 const COLUMNS =
   'branch_id, branch_name, house_unit, street, township, formatted_address, postal_code, city, state, country, google_place_id, latitude, longitude, created_at'
@@ -101,7 +102,7 @@ export default function BranchesPage({ onAdd, onManage }: Props) {
     const branch = toDelete
 
     const fail = (reason: string) =>
-      setNotice({ type: 'error', text: `Failed to delete the branch ${branch.branch_name}: ${reason}` })
+      setNotice({ type: 'error', text: tr("Failed to delete the branch {0}: {1}", branch.branch_name, reason) })
 
     setBusy(true)
 
@@ -121,7 +122,7 @@ export default function BranchesPage({ onAdd, onManage }: Props) {
     }
     // RLS can block silently: no error, but zero rows come back
     if (!data || data.length === 0) {
-      fail('permission denied (check the delete policy on the branch table)')
+      fail(tr('permission denied (check the delete policy on the branch table)'))
       return
     }
 
@@ -129,13 +130,13 @@ export default function BranchesPage({ onAdd, onManage }: Props) {
     setBranches(remaining)
     // if the selected state no longer exists, go back to "All states"
     setStateFilter((prev) => (prev && !remaining.some((b) => b.state === prev) ? '' : prev))
-    setNotice({ type: 'success', text: `The branch ${branch.branch_name} is deleted successfully` })
+    setNotice({ type: 'success', text: tr("The branch {0} is deleted successfully", branch.branch_name) })
   }
 
   return (
     <>
-      <h1>Branch</h1>
-      <p className="ds-lead">Search, view and manage your branches.</p>
+      <h1>{tr("Branch")}</h1>
+      <p className="ds-lead">{tr("Search, view and manage your branches.")}</p>
 
       {notice && (
         <p className={`bp-notice bp-notice-${notice.type}`} role="status">
@@ -148,18 +149,18 @@ export default function BranchesPage({ onAdd, onManage }: Props) {
         <input
           type="search"
           className="bp-search"
-          placeholder="Search branch"
-          aria-label="Search branch"
+          placeholder={tr("Search branch")}
+          aria-label={tr("Search branch")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <select
           className="bp-select"
-          aria-label="Filter by state"
+          aria-label={tr("Filter by state")}
           value={stateFilter}
           onChange={(e) => setStateFilter(e.target.value)}
         >
-          <option value="">All states</option>
+          <option value="">{tr("All states")}</option>
           {states.map((s) => (
             <option key={s} value={s}>
               {s}
@@ -167,15 +168,15 @@ export default function BranchesPage({ onAdd, onManage }: Props) {
           ))}
         </select>
         <button type="button" className="bp-add" onClick={onAdd}>
-          + Add branch
+          {tr("+ Add branch")}
         </button>
       </div>
 
-      {loading && <p className="ds-empty">Loading…</p>}
-      {loadError && <p className="ds-error">Failed to load branches: {loadError}</p>}
-      {!loading && !loadError && branches.length === 0 && <p className="ds-empty">No branches found.</p>}
+      {loading && <p className="ds-empty">{tr("Loading…")}</p>}
+      {loadError && <p className="ds-error">{tr("Failed to load branches:")} {loadError}</p>}
+      {!loading && !loadError && branches.length === 0 && <p className="ds-empty">{tr("No branches found.")}</p>}
       {!loading && branches.length > 0 && filtered.length === 0 && (
-        <p className="ds-empty">No branches match your search.</p>
+        <p className="ds-empty">{tr("No branches match your search.")}</p>
       )}
 
       <div className="bp-grid">
@@ -193,13 +194,13 @@ export default function BranchesPage({ onAdd, onManage }: Props) {
       {toDelete && (
         <div className="bp-overlay">
           <div className="bp-dialog" role="alertdialog" aria-modal="true" aria-labelledby="bp-confirm-text">
-            <p id="bp-confirm-text">Are you sure want to delete the branch {toDelete.branch_name}?</p>
+            <p id="bp-confirm-text">{tr("Are you sure want to delete the branch")} {toDelete.branch_name}?</p>
             <div className="actions">
               <button className="bc-btn bc-btn-danger" disabled={busy} onClick={confirmDelete}>
-                Yes, delete
+                {tr("Yes, delete")}
               </button>
               <button className="bc-btn" autoFocus disabled={busy} onClick={() => setToDelete(null)}>
-                Cancel
+                {tr("Cancel")}
               </button>
             </div>
           </div>

@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase'
 import { Badge } from './Datatable'
 import { TABLES } from './Usetable'
 import { dayRange, dayWords } from './suspectDay'
+import { tr, timeLocale } from './i18n'
 
 // Camera page → Suspicious same person → Staff tab → "Track Staff Today"
 // (below "Recognised as staff today", StaffReview.tsx).
@@ -44,7 +45,7 @@ type StaffCapture = {
 const REFRESH_MS = 30_000
 const MAX_ROWS = 1000 // captures read at most for one day
 const fmtTime = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }) : '—'
+  iso ? new Date(iso).toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }) : '—'
 
 const COLUMNS =
   'cctv_event_id, event_time, direction, track_region, confidence, camera(camera_name), ' +
@@ -57,10 +58,10 @@ const checked = (c: StaffCapture) =>
 function Photo({ url, label }: { url: string | null; label: string }) {
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [url])
-  if (!url || broken) return <div className="sp-photo sp-photo--none">No photo</div>
+  if (!url || broken) return <div className="sp-photo sp-photo--none">{tr("No photo")}</div>
   return (
-    <a className="sp-photo" href={url} target="_blank" rel="noreferrer" title={`Open the photo of ${label}`}>
-      <img src={url} alt={`Photo of ${label}`} loading="lazy" onError={() => setBroken(true)} />
+    <a className="sp-photo" href={url} target="_blank" rel="noreferrer" title={tr("Open the photo of {0}", label)}>
+      <img src={url} alt={tr("Photo of {0}", label)} loading="lazy" onError={() => setBroken(true)} />
     </a>
   )
 }
@@ -128,7 +129,7 @@ export default function StaffTrack({
   const decide = async (c: StaffCapture, type: 'Guest' | 'Staff', staffId?: string | null) => {
     const v = c.visit
     if (type === 'Staff' && !staffId) {
-      setMessage('Choose the staff first.')
+      setMessage(tr('Choose the staff first.'))
       return
     }
     // the decision is for the whole visit: say so when it has other captures too
@@ -136,7 +137,7 @@ export default function StaffTrack({
     if (
       type === 'Guest' &&
       n > 1 &&
-      !window.confirm(`${v.track_id}: this visit has ${n} captures ${when}. Change all ${n} to a Guest?`)
+      !window.confirm(tr("{0}: this visit has {1} captures {2}. Change all {3} to a Guest?", v.track_id, n, when, n))
     )
       return
     setBusy(true)
@@ -146,13 +147,13 @@ export default function StaffTrack({
       p_type: type,
       p_staff: type === 'Staff' ? staffId : null,
     })
-    if (error) setMessage(`Could not save: ${error.message}`)
+    if (error) setMessage(tr("Could not save: {0}", error.message))
     else {
       const st = staffList.find((s) => s.staff_id === staffId)
       setMessage(
         type === 'Guest'
-          ? `${v.track_id} (${c.camera?.camera_name ?? 'camera'} ${fmtTime(c.event_time)}) is not a staff: it is Guest ${data as string} now (Guest tab); its staff recognition records are deleted.`
-          : `${v.edge_track_id ?? v.track_id} (${c.camera?.camera_name ?? 'camera'} ${fmtTime(c.event_time)}) is staff ${st ? `${st.staff_no} – ${st.full_name}` : (data as string)}.`,
+          ? tr("{0} ({1} {2}) is not a staff: it is Guest {3} now (Guest tab); its staff recognition records are deleted.", v.track_id, c.camera?.camera_name ?? tr('camera'), fmtTime(c.event_time), data as string)
+          : tr("{0} ({1} {2}) is staff {3}.", v.edge_track_id ?? v.track_id, c.camera?.camera_name ?? tr('camera'), fmtTime(c.event_time), st ? `${st.staff_no} – ${st.full_name}` : (data as string)),
       )
       setPicking(null)
     }
@@ -167,30 +168,26 @@ export default function StaffTrack({
   return (
     <div className="sr">
       <div className="sr-head">
-        <h3>Track Staff {when === 'today' ? 'Today' : when}</h3>
+        <h3>{tr("Track Staff")} {when === tr('today') ? tr('Today') : when}</h3>
         <label className="cam-filter">
-          Show
+          {tr("Show")}
           <select value={show} onChange={(e) => setShow(e.target.value as 'check' | 'all')}>
-            <option value="check">To check ({toCheck})</option>
-            <option value="all">All ({captures.length})</option>
+            <option value="check">{tr("To check (")}{toCheck})</option>
+            <option value="all">{tr("All (")}{captures.length})</option>
           </select>
         </label>
       </div>
       <p className="cam-count-note">
-        Every time a camera captured a person tracked as a staff (track_id = staff no.) {when}, newest first: the
-        edge box may have mistracked a customer as the staff, so check each capture by its photo. <b>Correct</b> if
-        it is that staff, <b>Change staff</b> if it is another staff, <b>Change to Guest</b> if it is a customer. A
-        decision is for the whole visit of that capture; a capture recorded after the visit was checked is to check
-        again.
+        {tr("Every time a camera captured a person tracked as a staff (track_id = staff no.)")} {when}{tr(", newest first: the edge box may have mistracked a customer as the staff, so check each capture by its photo.")} <b>{tr("Correct")}</b> {tr("if it is that staff,")} <b>{tr("Change staff")}</b> {tr("if it is another staff,")} <b>{tr("Change to Guest")}</b> {tr("if it is a customer. A decision is for the whole visit of that capture; a capture recorded after the visit was checked is to check again.")}
       </p>
       {message && <p className="cam-count-note">{message}</p>}
       {!loaded ? (
-        <p className="ds-empty">Loading…</p>
+        <p className="ds-empty">{tr("Loading…")}</p>
       ) : error ? (
-        <p className="ds-error">Failed to load: {error}</p>
+        <p className="ds-error">{tr("Failed to load:")} {error}</p>
       ) : shown.length === 0 ? (
         <p className="ds-empty">
-          {show === 'check' ? `Nothing to check: every staff capture ${when} is checked.` : `No staff captures ${when}.`}
+          {show === 'check' ? tr("Nothing to check: every staff capture {0} is checked.", when) : tr("No staff captures {0}.", when)}
         </p>
       ) : (
         <ul className="sp-dups sr-list">
@@ -202,25 +199,25 @@ export default function StaffTrack({
                 <div className="sp-info">
                   <strong className="sp-track">{v.track_id}</strong>
                   <span>
-                    {v.staff ? `${v.staff.staff_no} – ${v.staff.full_name}` : 'Staff without a name'}
-                    {v.edge_track_id && v.edge_track_id !== v.track_id && <span className="sp-muted"> · was {v.edge_track_id}</span>}
+                    {v.staff ? `${v.staff.staff_no} – ${v.staff.full_name}` : tr('Staff without a name')}
+                    {v.edge_track_id && v.edge_track_id !== v.track_id && <span className="sp-muted"> {tr("· was")} {v.edge_track_id}</span>}
                   </span>
                   <span>
-                    {c.camera?.camera_name ?? '—'} · captured {fmtTime(c.event_time)}
+                    {c.camera?.camera_name ?? '—'} {tr("· captured")} {fmtTime(c.event_time)}
                   </span>
                   <span className="sp-muted">
-                    {v.est_gender}
+                    {tr(v.est_gender ?? '')}
                     {v.est_age ? ` · ${v.est_age}` : ''}
                   </span>
                   <span className="sp-why">
-                    <Badge text={c.direction} /> {c.track_region}
+                    <Badge text={c.direction} /> {tr(c.track_region ?? '')}
                     {c.confidence !== null && <> · {Number(c.confidence).toFixed(0)}%</>}
-                    {checked(c) && <span className="sp-decided"> · Checked {fmtTime(v.type_confirmed_at)}</span>}
+                    {checked(c) && <span className="sp-decided"> {tr("· Checked")} {fmtTime(v.type_confirmed_at)}</span>}
                   </span>
                   <span className="sp-actions">
                     {v.staff_id && (
                       <button type="button" className="cam-add" disabled={busy} onClick={() => decide(c, 'Staff', v.staff_id)}>
-                        Correct
+                        {tr("Correct")}
                       </button>
                     )}
                     <button
@@ -231,20 +228,20 @@ export default function StaffTrack({
                         setPicking(picking?.event === c.cctv_event_id ? null : { event: c.cctv_event_id, staffId: '' })
                       }
                     >
-                      {v.staff_id ? 'Change staff' : 'Give staff name'}
+                      {v.staff_id ? tr('Change staff') : tr('Give staff name')}
                     </button>
                     <button type="button" className="cam-toggle" disabled={busy} onClick={() => decide(c, 'Guest')}>
-                      Change to Guest
+                      {tr("Change to Guest")}
                     </button>
                   </span>
                   {picking?.event === c.cctv_event_id && (
                     <span className="sp-staff-pick">
                       <select
-                        aria-label={`Staff for ${v.track_id}`}
+                        aria-label={tr("Staff for {0}", v.track_id)}
                         value={picking.staffId}
                         onChange={(e) => setPicking({ event: c.cctv_event_id, staffId: e.target.value })}
                       >
-                        <option value="">{staffList.length ? 'Choose the staff…' : 'No staff in this branch'}</option>
+                        <option value="">{staffList.length ? tr('Choose the staff…') : tr('No staff in this branch')}</option>
                         {staffList.map((st) => (
                           <option key={st.staff_id} value={st.staff_id}>
                             {st.staff_no} – {st.full_name}
@@ -257,10 +254,10 @@ export default function StaffTrack({
                         disabled={busy || !picking.staffId}
                         onClick={() => decide(c, 'Staff', picking.staffId)}
                       >
-                        Save as staff
+                        {tr("Save as staff")}
                       </button>
                       <button type="button" className="cam-toggle" disabled={busy} onClick={() => setPicking(null)}>
-                        Cancel
+                        {tr("Cancel")}
                       </button>
                     </span>
                   )}

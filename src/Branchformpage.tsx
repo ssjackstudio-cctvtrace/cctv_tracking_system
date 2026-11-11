@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 // Placeholder for the Add Branch / Branch Management pages.
 // Replace the panel below with your real form when you build it.
 type Props = {
@@ -10,16 +11,16 @@ export default function BranchFormPage({ branchId, onBack }: Props) {
 
   return (
     <>
-      <h1>{isEdit ? 'Branch Management' : 'Add Branch'}</h1>
+      <h1>{isEdit ? tr('Branch Management') : tr('Add Branch')}</h1>
       <p className="ds-lead">
-        {isEdit ? 'View and edit this branch.' : 'Create a new branch.'}
+        {isEdit ? tr('View and edit this branch.') : tr('Create a new branch.')}
       </p>
       <section className="ds-panel">
         <p className="ds-empty">
-          {isEdit ? `Branch form goes here (branch id: ${branchId}).` : 'Branch form goes here.'}
+          {isEdit ? tr("Branch form goes here (branch id: {0}).", branchId) : tr('Branch form goes here.')}
         </p>
         <button className="bc-btn" onClick={onBack}>
-          Back to branches
+          {tr("Back to branches")}
         </button>
       </section>
     </>

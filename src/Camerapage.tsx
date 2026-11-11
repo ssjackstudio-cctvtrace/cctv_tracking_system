@@ -8,6 +8,7 @@ import NewCameraPage from './Newcamerapage'
 import EditCameraPage from './Editcamerapage'
 import SuspectPanel from './Suspects'
 import './Camera.css'
+import { tr } from './i18n'
 
 // Branch selected when the page opens
 const DEFAULT_BRANCH = 'aeon bukit tinggi'
@@ -26,12 +27,12 @@ const GRID_VIDEO_FPS = 8
 
 // Why a screen shows (or does not show) a picture, under each camera
 function screenStatus(cam: Camera, liveUrl?: string | null): { text: string; tone: 'ok' | 'wait' | 'off' } {
-  if (cam.active_status !== 'Active') return { text: 'Inactive: camera closed or not connected', tone: 'off' }
-  if (!cam.edge_device_id) return { text: 'No edge box linked to this camera', tone: 'off' }
-  if (liveUrl) return { text: 'Live video', tone: 'ok' }
-  if (canCapture(cam)) return { text: 'Live: picture updates every few seconds', tone: 'ok' }
-  if (!cam.last_snapshot_url) return { text: 'Waiting for the edge box to send the first picture', tone: 'wait' }
-  return { text: `Edge box offline (last seen ${formatLongDate(cam.last_seen_at)})`, tone: 'off' }
+  if (cam.active_status !== 'Active') return { text: tr('Inactive: camera closed or not connected'), tone: 'off' }
+  if (!cam.edge_device_id) return { text: tr('No edge box linked to this camera'), tone: 'off' }
+  if (liveUrl) return { text: tr('Live video'), tone: 'ok' }
+  if (canCapture(cam)) return { text: tr('Live: picture updates every few seconds'), tone: 'ok' }
+  if (!cam.last_snapshot_url) return { text: tr('Waiting for the edge box to send the first picture'), tone: 'wait' }
+  return { text: tr("Edge box offline (last seen {0})", formatLongDate(cam.last_seen_at)), tone: 'off' }
 }
 
 export default function CameraPage() {
@@ -128,7 +129,7 @@ export default function CameraPage() {
       />
     )
   }
-  if (selectedId && cams.loading && cams.rows.length === 0) return <p className="ds-lead">Loading camera…</p>
+  if (selectedId && cams.loading && cams.rows.length === 0) return <p className="ds-lead">{tr("Loading camera…")}</p>
 
   // select ca.* from camera ca join edge_device ed on ca.edge_device_id = ed.edge_device_id
   // where ed.branch_id = <selected branch>
@@ -137,11 +138,11 @@ export default function CameraPage() {
 
   return (
     <>
-      <h1>Camera</h1>
+      <h1>{tr("Camera")}</h1>
 
       <div className="cam-toolbar">
         <label className="cam-filter">
-          Branch
+          {tr("Branch")}
           <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
             {branches.rows.map((b) => (
               <option key={b.branch_id} value={b.branch_id}>
@@ -152,25 +153,25 @@ export default function CameraPage() {
         </label>
         <div className="cam-toolbar-actions">
           <button type="button" className="cam-toggle" onClick={() => setExpanded((v) => !v)}>
-            {expanded ? 'Collapse view' : 'Expand view'}
+            {expanded ? tr('Collapse view') : tr('Expand view')}
           </button>
           <button type="button" className="cam-add" onClick={() => navigate('/camera/new')}>
-            + Add camera
+            {tr("+ Add camera")}
           </button>
         </div>
       </div>
 
       <div className="cam-live">
         <span className="cam-live-dot" aria-hidden="true" />
-        LIVE
+        {tr("LIVE")}
       </div>
 
       {cams.error && <p className="cam-error">{cams.error}</p>}
       {edges.error && <p className="cam-error">{edges.error}</p>}
       {(cams.loading && cams.rows.length === 0) || (edges.loading && edges.rows.length === 0) ? (
-        <p className="ds-lead">Loading cameras…</p>
+        <p className="ds-lead">{tr("Loading cameras…")}</p>
       ) : branchCams.length === 0 ? (
-        <p className="ds-lead">No cameras found for this branch. Click "+ Add camera" to add one.</p>
+        <p className="ds-lead">{tr("No cameras found for this branch. Click \"+ Add camera\" to add one.")}</p>
       ) : (
         <div className={`cam-grid ${expanded ? 'cam-grid--2' : 'cam-grid--4'}`}>
           {branchCams.map((cam) => (
@@ -190,7 +191,7 @@ export default function CameraPage() {
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
                 </svg>
-                Expand camera
+                {tr("Expand camera")}
               </button>
             </div>
           ))}

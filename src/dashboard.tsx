@@ -20,6 +20,7 @@ import { OPEN_MINUTES, closeMinutes } from './shopHours'
 import { CustomersLineChart, SLOT_MINUTES, type TimelineSlot } from './Cameradetails'
 import logoUrl from './assets/logo.png'
 import './dashboard.css'
+import { LANGS, getLang, setLang, tr, useLang, dateLocale, timeLocale } from './i18n'
 
 // Each sidebar page has its own web address, e.g. /camera
 type PageKey = 'dashboard' | 'branch' | 'camera' | 'edge-device' | 'eventhistory' | 'staff' | 'members' | 'transactions'
@@ -114,11 +115,11 @@ const dateKey = (iso: string) => {
 }
 // DD Month YYYY, e.g. 05 March 2026
 const fmtDate = (d: Date) =>
-  d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
+  d.toLocaleDateString(dateLocale(), { day: '2-digit', month: 'long', year: 'numeric' })
 // DD Month YYYY hh:mm:ss AM/PM, e.g. 05 March 2026 03:45:12 PM (event time)
 const fmtDateTime = (iso: string) => {
   const d = new Date(iso)
-  return `${fmtDate(d)} ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}`
+  return `${fmtDate(d)} ${d.toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}`
 }
 // [start of the day, start of the next day] as ISO strings, for one date (YYYY-MM-DD)
 const dayRange = (day: string): Range => {
@@ -333,9 +334,9 @@ const fmtStay = (seconds: number) => {
   const h = Math.floor(seconds / 3600)
   const m = Math.floor((seconds % 3600) / 60)
   const s = seconds % 60
-  if (seconds >= 3600) return `${h} hr ${pad(m)} min ${pad(s)} sec`
-  if (seconds >= 60) return `${m} min ${pad(s)} sec`
-  return `${s} sec`
+  if (seconds >= 3600) return tr('{0} hr {1} min {2} sec', h, pad(m), pad(s))
+  if (seconds >= 60) return tr('{0} min {1} sec', m, pad(s))
+  return tr('{0} sec', s)
 }
 
 // Average Daily Time Taken: average stay of everyone who finished a stay on the day
@@ -352,20 +353,19 @@ function AverageStay({
 }) {
   return (
     <section className="ds-panel ds-avgstay">
-      <h2>Average Daily Time Taken Customer Staying in {branchName || '—'}</h2>
+      <h2>{tr("Average Daily Time Taken Customer Staying in")} {branchName || '—'}</h2>
       <p className="ds-stay-note">
-        Average time from walking in until Passed By, over every customer (Guest / Member) with a finished stay on
-        this day. Staff are not counted.
+        {tr("Average time from walking in until Passed By, over every customer (Guest / Member) with a finished stay on this day. Staff are not counted.")}
       </p>
       {loading && seconds === null ? (
-        <p className="ds-empty">Loading…</p>
+        <p className="ds-empty">{tr("Loading…")}</p>
       ) : seconds === null ? (
-        <p className="ds-empty">No finished stays on this day yet.</p>
+        <p className="ds-empty">{tr("No finished stays on this day yet.")}</p>
       ) : (
         <div className="ds-avgstay-value">
           <strong>{fmtStay(seconds)}</strong>
           <span>
-            Based on {count} {count === 1 ? 'person' : 'people'}
+            {tr(count === 1 ? 'Based on {0} person' : 'Based on {0} people', count)}
           </span>
         </div>
       )}
@@ -379,12 +379,12 @@ function LongestStay({ branchName, stays, loading }: { branchName: string; stays
   const places = [2, 1, 3]
   return (
     <section className="ds-panel ds-stay">
-      <h2>Top 5 Customer Longest Stay in {branchName || '—'}</h2>
-      <p className="ds-stay-note">Time from walking in (Purchasing / Counter) until Passed By on the Traffic walkway.</p>
+      <h2>{tr("Top 5 Customer Longest Stay in")} {branchName || '—'}</h2>
+      <p className="ds-stay-note">{tr("Time from walking in (Purchasing / Counter) until Passed By on the Traffic walkway.")}</p>
       {loading && !stays ? (
-        <p className="ds-empty">Loading…</p>
+        <p className="ds-empty">{tr("Loading…")}</p>
       ) : !stays || stays.length === 0 ? (
-        <p className="ds-empty">No finished stays on this day yet.</p>
+        <p className="ds-empty">{tr("No finished stays on this day yet.")}</p>
       ) : (
         <>
           <div className="ds-podium">
@@ -393,19 +393,19 @@ function LongestStay({ branchName, stays, loading }: { branchName: string; stays
                 <div className={`ds-podium-card ds-podium-card--${places[i]}`} key={s.trackId}>
                   <span className="ds-podium-rank">{places[i]}</span>
                   <dl>
-                    <dt>Track_Id</dt>
+                    <dt>{tr("Track_Id")}</dt>
                     <dd className="ds-podium-track">{s.trackId}</dd>
                     {s.visitType !== 'Guest' && (
                       <>
-                        <dt>Full Name</dt>
+                        <dt>{tr("Full Name")}</dt>
                         <dd>{s.fullName ?? '-'}</dd>
                       </>
                     )}
-                    <dt>Visit Type</dt>
-                    <dd>{s.visitType}</dd>
-                    <dt>Gender</dt>
-                    <dd>{s.gender}</dd>
-                    <dt>Time Taken</dt>
+                    <dt>{tr("Visit Type")}</dt>
+                    <dd>{tr(s.visitType)}</dd>
+                    <dt>{tr("Gender")}</dt>
+                    <dd>{tr(s.gender)}</dd>
+                    <dt>{tr("Time Taken")}</dt>
                     <dd className="ds-podium-time">{fmtStay(s.seconds)}</dd>
                   </dl>
                 </div>
@@ -427,8 +427,8 @@ function LongestStay({ branchName, stays, loading }: { branchName: string; stays
                       <td className="ds-stay-rank">{i + 4}</td>
                       <td className="ds-stay-track">{s.trackId}</td>
                       <td>{s.visitType === 'Guest' ? '-' : s.fullName ?? '-'}</td>
-                      <td>{s.visitType}</td>
-                      <td>{s.gender}</td>
+                      <td>{tr(s.visitType)}</td>
+                      <td>{tr(s.gender)}</td>
                       <td className="ds-stay-time">{fmtStay(s.seconds)}</td>
                     </tr>
                   ))}
@@ -456,15 +456,14 @@ function RegionLongestStay({
   const places = [2, 1, 3]
   return (
     <section className="ds-panel ds-stay">
-      <h2>Top 5 Customer Longest Stay for Track Region in {branchName || '—'}</h2>
+      <h2>{tr("Top 5 Customer Longest Stay for Track Region in")} {branchName || '—'}</h2>
       <p className="ds-stay-note">
-        Time in one track region (Purchasing / Counter): from the record there until the next record of the same
-        track_id.
+        {tr("Time in one track region (Purchasing / Counter): from the record there until the next record of the same track_id.")}
       </p>
       {loading && !stays ? (
-        <p className="ds-empty">Loading…</p>
+        <p className="ds-empty">{tr("Loading…")}</p>
       ) : !stays || stays.length === 0 ? (
-        <p className="ds-empty">No finished track region stays on this day yet.</p>
+        <p className="ds-empty">{tr("No finished track region stays on this day yet.")}</p>
       ) : (
         <>
           <div className="ds-podium">
@@ -473,15 +472,15 @@ function RegionLongestStay({
                 <div className={`ds-podium-card ds-podium-card--${places[i]}`} key={s.trackId}>
                   <span className="ds-podium-rank">{places[i]}</span>
                   <dl>
-                    <dt>Track_Id</dt>
+                    <dt>{tr("Track_Id")}</dt>
                     <dd className="ds-podium-track">{s.trackId}</dd>
-                    <dt>Visit Type</dt>
-                    <dd>{s.visitType}</dd>
-                    <dt>Track Region</dt>
-                    <dd>{s.region}</dd>
-                    <dt>Gender</dt>
-                    <dd>{s.gender}</dd>
-                    <dt>Time Taken</dt>
+                    <dt>{tr("Visit Type")}</dt>
+                    <dd>{tr(s.visitType)}</dd>
+                    <dt>{tr("Track Region")}</dt>
+                    <dd>{tr(s.region)}</dd>
+                    <dt>{tr("Gender")}</dt>
+                    <dd>{tr(s.gender)}</dd>
+                    <dt>{tr("Time Taken")}</dt>
                     <dd className="ds-podium-time">{fmtStay(s.seconds)}</dd>
                   </dl>
                 </div>
@@ -503,9 +502,9 @@ function RegionLongestStay({
                       <td className="ds-stay-rank">{i + 4}</td>
                       <td className="ds-stay-track">{s.trackId}</td>
                       <td>{s.visitType === 'Member' ? s.memberName ?? '-' : '-'}</td>
-                      <td>{s.visitType}</td>
-                      <td>{s.region}</td>
-                      <td>{s.gender}</td>
+                      <td>{tr(s.visitType)}</td>
+                      <td>{tr(s.region)}</td>
+                      <td>{tr(s.gender)}</td>
                       <td className="ds-stay-time">{fmtStay(s.seconds)}</td>
                     </tr>
                   ))}
@@ -607,7 +606,7 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setFilterError(err instanceof Error ? err.message : 'Failed to load the filters')
+          setFilterError(err instanceof Error ? err.message : tr('Failed to load the filters'))
           setLoading(false)
         }
       })
@@ -682,23 +681,23 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
       tone: 'passed',
     },
     {
-      label: 'Walk-in',
+      label: tr('Walk-in'),
       value: counts.inCount,
       male: counts.inMale,
       female: counts.inFemale,
       unknown: counts.inUnknown,
       tone: 'in',
     },
-    { label: 'Transactions Dealed', value: counts.dealed },
+    { label: tr('Transactions Dealed'), value: counts.dealed },
   ]
 
   return (
     <>
-      <h1>Dashboard</h1>
-      <p className="ds-lead">Overview of your branches and cameras.</p>
+      <h1>{tr("Dashboard")}</h1>
+      <p className="ds-lead">{tr("Overview of your branches and cameras.")}</p>
 
       <div className="ds-filters">
-        <select aria-label="Filter by branch" value={branch} onChange={(e) => setBranch(e.target.value)}>
+        <select aria-label={tr("Filter by branch")} value={branch} onChange={(e) => setBranch(e.target.value)}>
           {branches.map((b) => (
             <option key={b.branch_id} value={b.branch_id}>
               {b.branch_name}
@@ -707,10 +706,10 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
         </select>
         <div className="ds-datefilter">
           <label className="ds-datefilter-field">
-            Date
+            {tr("Date")}
             <input
               type="date"
-              aria-label="Date"
+              aria-label={tr("Date")}
               value={day}
               required
               onChange={(e) => setDay(e.target.value || todayKey())}
@@ -719,34 +718,34 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
           <span className="ds-datefilter-label">{fmtDate(new Date(`${day}T00:00:00`))}</span>
           {day !== todayKey() && (
             <button type="button" className="ds-datefilter-clear" onClick={() => setDay(todayKey())}>
-              Today
+              {tr("Today")}
             </button>
           )}
         </div>
       </div>
 
-      {filterError && <p className="ds-error">Some filters failed to load: {filterError}</p>}
-      {error && <p className="ds-error">Some numbers failed to load: {error}</p>}
+      {filterError && <p className="ds-error">{tr("Some filters failed to load:")} {filterError}</p>}
+      {error && <p className="ds-error">{tr("Some numbers failed to load:")} {error}</p>}
 
       <section className="ds-stats ds-stats--three">
         {stats.map((s) => (
           <div className={s.tone ? `ds-stat ds-stat--${s.tone}` : 'ds-stat'} key={s.label}>
             <div className="ds-stat-row">
-              <small>{s.label}</small>
+              <small>{tr(s.label)}</small>
               <strong>{s.value ?? '—'}</strong>
             </div>
             {s.tone && (
               <>
                 <div className="ds-stat-sub">
-                  <span>Male:</span>
+                  <span>{tr("Male:")}</span>
                   <span>{s.male ?? '—'}</span>
                 </div>
                 <div className="ds-stat-sub">
-                  <span>Female:</span>
+                  <span>{tr("Female:")}</span>
                   <span>{s.female ?? '—'}</span>
                 </div>
                 <div className="ds-stat-sub">
-                  <span>Unknown:</span>
+                  <span>{tr("Unknown:")}</span>
                   <span>{s.unknown ?? '—'}</span>
                 </div>
               </>
@@ -758,7 +757,7 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
       {/* Below the 3 cards: under the row of 3 when the sidebar is expanded, under the full-width
           Transactions Dealed card when it is collapsed (the cards are then 2 + 1) */}
       <CustomersLineChart
-        title={`Customers Counted by this camera on ${fmtDate(new Date(`${day}T00:00:00`))}`}
+        title={tr("Customers Counted by this camera on {0}", fmtDate(new Date(`${day}T00:00:00`)))}
         day={day}
         slots={timeline.slots}
         error={timeline.error}
@@ -786,18 +785,18 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
       />
 
       <section className="ds-panel">
-        <h2>Latest events (top 50)</h2>
+        <h2>{tr("Latest events (top 50)")}</h2>
         <div className="ds-tabbar">
           <div className="tabs">
             <button className={eventTab === 'cctv' ? 'active' : ''} onClick={() => setEventTab('cctv')}>
-              CCTV Event
+              {tr("CCTV Event")}
             </button>
             <button className={eventTab === 'recognition' ? 'active' : ''} onClick={() => setEventTab('recognition')}>
-              Recognition Event
+              {tr("Recognition Event")}
             </button>
           </div>
           <button type="button" className="ds-more" onClick={() => onMoreEvents(eventTab, day)}>
-            {eventTab === 'cctv' ? 'Click for more CCTV events' : 'Click for more recognition events'}
+            {eventTab === 'cctv' ? tr('Click for more CCTV events') : tr('Click for more recognition events')}
           </button>
         </div>
 
@@ -807,16 +806,17 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
               rows={events}
               loading={loading}
               error=""
-              emptyMessage="No CCTV events found."
+              emptyMessage={tr("No CCTV events found.")}
+              align="center"
               rowKey={(r) => r.cctv_event_id}
               columns={[
                 { header: 'Camera', render: (r) => r.camera?.camera_name ?? '—' },
                 { header: 'Direction', render: (r) => <Badge text={r.direction} /> },
-                { header: 'Track region', render: (r) => r.track_region ?? '—' },
+                { header: 'Track region', render: (r) => tr(r.track_region ?? '—') },
                 { header: 'Branch', render: (r) => r.visit?.branch?.branch_name ?? '—' },
                 { header: 'Confidence', render: (r) => `${Number(r.confidence).toFixed(2)}%` },
                 { header: 'Visit type', render: (r) => (r.visit ? <Badge text={r.visit.visit_type} /> : '—') },
-                { header: 'Gender (est.)', render: (r) => r.visit?.est_gender ?? '—' },
+                { header: 'Gender (est.)', render: (r) => tr(r.visit?.est_gender ?? '—') },
                 { header: 'Age (est.)', render: (r) => r.visit?.est_age ?? '—' },
                 { header: 'Event time', render: (r) => fmtDateTime(r.event_time) },
               ]}
@@ -826,13 +826,14 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
               rows={recognitions}
               loading={loading}
               error=""
-              emptyMessage="No recognition events found."
+              emptyMessage={tr("No recognition events found.")}
+              align="center"
               rowKey={(r) => r.recognition_event_id}
               columns={[
                 { header: 'Camera', render: (r) => r.camera?.camera_name ?? '—' },
                 { header: 'Branch', render: (r) => r.visit?.branch?.branch_name ?? '—' },
                 { header: 'Member / Staff no.', render: (r) => matchedNo(r) },
-                { header: 'Gender (est.)', render: (r) => r.visit?.est_gender ?? '—' },
+                { header: 'Gender (est.)', render: (r) => tr(r.visit?.est_gender ?? '—') },
                 { header: 'Age (est.)', render: (r) => r.visit?.est_age ?? '—' },
                 { header: 'Match score', render: (r) => `${Number(r.match_score).toFixed(2)}%` },
                 { header: 'Result', render: (r) => <Badge text={r.result} /> },
@@ -895,14 +896,19 @@ function LiveClock() {
     return () => window.clearInterval(id)
   }, [])
   const pad = (n: number) => String(n).padStart(2, '0')
-  const month = now.toLocaleString('en-GB', { month: 'long' })
-  const text = `${pad(now.getDate())} ${month} ${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+  const month = now.toLocaleString(dateLocale(), { month: 'long' })
+  const clock = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+  const text =
+    getLang() === 'zh'
+      ? `${now.getFullYear()}年${now.getMonth() + 1}月${pad(now.getDate())}日 ${clock}`
+      : `${pad(now.getDate())} ${month} ${now.getFullYear()} ${clock}`
   return <time className="ds-clock" dateTime={now.toISOString()}>{text}</time>
 }
 
 type DashboardProps = { adminName: string; onSignOut: () => void }
 
 export default function Dashboard({ adminName, onSignOut }: DashboardProps) {
+  const lang = useLang() // English / 中文 / Melayu: the whole page redraws when it changes
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const section = pathname.split('/')[1] || 'dashboard'
@@ -990,7 +996,10 @@ export default function Dashboard({ adminName, onSignOut }: DashboardProps) {
 
   useEffect(() => {
     const label = SUB_TITLES.find((t) => t.match.test(pathname))?.title ?? NAV.find((n) => n.key === activeNav)?.label
-    document.title = label ? `${label} | Physical Retail Tracking System` : 'Physical Retail Tracking System'
+    document.title = label ? tr("{0} | Physical Retail Tracking System", tr(label)) : tr('Physical Retail Tracking System')
+  }, [pathname, activeNav, lang])
+
+  useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
   }, [pathname, activeNav])
 
@@ -998,18 +1007,18 @@ export default function Dashboard({ adminName, onSignOut }: DashboardProps) {
     <div className={sideOpen ? 'ds' : 'ds ds--collapsed'}>
       <aside className="ds-side" ref={sideRef}>
         <div className="ds-side-head">
-          <Link className="ds-brand" to="/dashboard" aria-label="Go to dashboard">
+          <Link className="ds-brand" to="/dashboard" aria-label={tr("Go to dashboard")}>
             <Logo />
             <div className="ds-brand-text">
-              <div className="ds-brand-name">Physical Retail</div>
-              <div className="ds-brand-sub">Tracking System</div>
+              <div className="ds-brand-name">{tr("Physical Retail")}</div>
+              <div className="ds-brand-sub">{tr("Tracking System")}</div>
             </div>
           </Link>
           <button
             type="button"
             className="ds-toggle"
-            aria-label={sideOpen ? 'Hide sidebar' : 'Show sidebar'}
-            title={sideOpen ? 'Hide sidebar' : 'Show sidebar'}
+            aria-label={sideOpen ? tr('Hide sidebar') : tr('Show sidebar')}
+            title={sideOpen ? tr('Hide sidebar') : tr('Show sidebar')}
             aria-expanded={sideOpen}
             aria-controls="ds-nav"
             onClick={() => setSideOpen((v) => !v)}
@@ -1022,29 +1031,48 @@ export default function Dashboard({ adminName, onSignOut }: DashboardProps) {
           </button>
         </div>
 
-        <nav className="ds-nav" id="ds-nav" aria-label="Main">
+        <nav className="ds-nav" id="ds-nav" aria-label={tr("Main")}>
           {NAV.map((n) => (
             <NavLink
               key={n.key}
               to={`/${n.key}`}
               className={activeNav === n.key ? 'active' : ''}
               aria-current={activeNav === n.key ? 'page' : undefined}
-              aria-label={n.label}
-              title={sideOpen ? undefined : n.label} // name on hover when only the icon shows
+              aria-label={tr(n.label)}
+              title={sideOpen ? undefined : tr(n.label)} // name on hover when only the icon shows
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">{n.icon}</svg>
-              <span className="ds-nav-label">{n.label}</span>
+              <span className="ds-nav-label">{tr(n.label)}</span>
             </NavLink>
           ))}
         </nav>
 
-        <div className="ds-live"><i /> System online</div>
+        <div className="ds-lang" role="group" aria-label={tr('Language')}>
+          <span className="ds-lang-title">{tr('Language')}</span>
+          <div className="ds-lang-buttons">
+            {LANGS.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                className={lang === l.code ? 'active' : ''}
+                aria-pressed={lang === l.code}
+                title={l.label}
+                onClick={() => setLang(l.code)}
+              >
+                <span className="ds-lang-full">{l.label}</span>
+                <span className="ds-lang-short" aria-hidden="true">{l.short}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="ds-live"><i /> {tr("System online")}</div>
         <LiveClock />
 
         <div className="ds-account">
           <span className="ds-account-name" title={adminName}>{adminName}</span>
           <button type="button" className="ds-signout" onClick={onSignOut}>
-            Sign out
+            {tr("Sign out")}
           </button>
         </div>
       </aside>

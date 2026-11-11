@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ANGLE_CHOICES, BODY_PARTS, bandBoxes, sideOf, type BodyPart, type PartBoxes } from './Bodycheck'
+import { tr } from './i18n'
 
 // Adjust one biometric photo by hand (Staff Details → biometric photos → Adjust):
 //   - the box of each body part: drag a box to move it, drag a corner to resize it;
@@ -37,7 +38,7 @@ export function BoxOverlay({ boxes }: { boxes: PartBoxes }) {
               height: `${(y2 - y1) * 100}%`,
               borderColor: PART_COLOURS[p],
             }}
-            title={p}
+            title={tr(p)}
           />
         )
       })}
@@ -138,8 +139,8 @@ export function PhotoEditor({
   }
 
   const save = () => {
-    if (!parts.length) return setError('Tick at least one body part and place its box.')
-    if (angle === null) return setError('Choose the angle the person faces.')
+    if (!parts.length) return setError(tr('Tick at least one body part and place its box.'))
+    if (angle === null) return setError(tr('Choose the angle the person faces.'))
     onSave(angle, parts, boxes)
   }
 
@@ -148,7 +149,7 @@ export function PhotoEditor({
       <div className="pe-dialog">
         <header className="pe-head">
           <strong>{title}</strong>
-          <span className="pe-hint">Drag a box to move it, drag its corners to resize. Only what is inside a box is learnt.</span>
+          <span className="pe-hint">{tr("Drag a box to move it, drag its corners to resize. Only what is inside a box is learnt.")}</span>
         </header>
 
         <div className="pe-body">
@@ -178,7 +179,7 @@ export function PhotoEditor({
                     onPointerDown={(e) => startDrag(e, p, 'move')}
                   >
                     <span className="pe-label" style={{ background: PART_COLOURS[p] }}>
-                      {p}
+                      {tr(p)}
                     </span>
                     {(['nw', 'ne', 'sw', 'se'] as const).map((c) => (
                       <span
@@ -196,18 +197,18 @@ export function PhotoEditor({
 
           <aside className="pe-side">
             <fieldset className="pe-group">
-              <legend>Body parts in the photo</legend>
+              <legend>{tr("Body parts in the photo")}</legend>
               {BODY_PARTS.map((p) => (
                 <label key={p} className="pe-part">
                   <input type="checkbox" checked={!!boxes[p]} disabled={saving} onChange={() => togglePart(p)} />
                   <span className="pe-swatch" style={{ background: PART_COLOURS[p] }} />
-                  {p}
+                  {tr(p)}
                 </label>
               ))}
             </fieldset>
 
             <fieldset className="pe-group">
-              <legend>Body view angle</legend>
+              <legend>{tr("Body view angle")}</legend>
               <div className="pe-angle">
                 <input
                   type="range"
@@ -217,7 +218,7 @@ export function PhotoEditor({
                   value={angle ?? 0}
                   disabled={saving}
                   onChange={(e) => setAngle(Number(e.target.value))}
-                  aria-label="Body view angle"
+                  aria-label={tr("Body view angle")}
                 />
                 <input
                   type="number"
@@ -229,11 +230,11 @@ export function PhotoEditor({
                   onChange={(e) =>
                     setAngle(e.target.value === '' ? null : Math.min(359, Math.max(0, Math.round(Number(e.target.value)))))
                   }
-                  aria-label="Body view angle in degrees"
+                  aria-label={tr("Body view angle in degrees")}
                 />
                 <span>°</span>
               </div>
-              <p className="pe-side-note">{angle === null ? 'Not chosen yet' : `${sideOf(angle)} (${angle}°)`}</p>
+              <p className="pe-side-note">{angle === null ? tr('Not chosen yet') : `${tr(sideOf(angle))} (${angle}°)`}</p>
               <div className="pe-presets">
                 {ANGLE_CHOICES.map((c) => (
                   <button
@@ -243,7 +244,7 @@ export function PhotoEditor({
                     disabled={saving}
                     onClick={() => setAngle(c.angle)}
                   >
-                    {c.angle}° {c.name}
+                    {c.angle}° {tr(c.name)}
                   </button>
                 ))}
               </div>
@@ -252,10 +253,10 @@ export function PhotoEditor({
             {error && <p className="ds-error pe-error">{error}</p>}
             <div className="pe-actions">
               <button type="button" className="pe-cancel" disabled={saving} onClick={onCancel}>
-                Cancel
+                {tr("Cancel")}
               </button>
               <button type="button" className="mc-btn" disabled={saving} onClick={save}>
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? tr('Saving…') : tr('Save')}
               </button>
             </div>
           </aside>

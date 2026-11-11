@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { BODY_PARTS, SIDES, bodyLabel, checkStaffPhoto, sideOf, type BodyPart, type PartBoxes } from './Bodycheck'
 import { BoxOverlay, PhotoEditor } from './Photoeditor'
+import { tr } from './i18n'
 
 // Biometric photos of a staff for 360° body recognition (needs PDPA consent = Yes).
 // Up to 15 per staff. Each photo is checked when it is chosen (Bodycheck.ts): the
@@ -187,7 +188,7 @@ export function StaffPhotos({
     const list = Array.from(files)
     if (list.length > room)
       setMessage(
-        `Up to ${MAX_BIOMETRIC_PHOTOS} photos per staff. ${room > 0 ? `Only the first ${room} chosen photo(s) were added.` : 'Remove a photo to add another.'}`,
+        tr("Up to {0} photos per staff. {1}", MAX_BIOMETRIC_PHOTOS, room > 0 ? tr("Only the first {0} chosen photo(s) were added.", room) : tr('Remove a photo to add another.')),
       )
     const added: PendingPhoto[] = list.slice(0, Math.max(0, room)).map((f) => ({
       key: crypto.randomUUID(),
@@ -229,7 +230,7 @@ export function StaffPhotos({
   }
 
   async function removeSaved(photo: SavedPhoto) {
-    if (!window.confirm('Delete this saved photo? The edge box will stop using it. It cannot be undone.')) return
+    if (!window.confirm(tr('Delete this saved photo? The edge box will stop using it. It cannot be undone.'))) return
     setRemoving(photo.biometric_photo_id)
     setMessage('')
     // body_template rows of this photo are deleted with it (on delete cascade)
@@ -239,7 +240,7 @@ export function StaffPhotos({
       .eq('biometric_photo_id', photo.biometric_photo_id)
     if (!error) await supabase.storage.from(BIOMETRIC_BUCKET).remove([photo.storage_path])
     setRemoving(null)
-    if (error) return setMessage(`Failed to delete the photo: ${error.message}`)
+    if (error) return setMessage(tr("Failed to delete the photo: {0}", error.message))
     setSaved((s) => s.filter((x) => x.biometric_photo_id !== photo.biometric_photo_id))
     setEnrolled(await loadEnrolled(staffId!))
   }
@@ -268,9 +269,9 @@ export function StaffPhotos({
       .eq('biometric_photo_id', editing.id)
       .select('biometric_photo_id')
     setSavingEdit(false)
-    if (error || !data?.length) return setMessage(`Failed to save the photo: ${error?.message ?? 'permission denied'}`)
+    if (error || !data?.length) return setMessage(tr("Failed to save the photo: {0}", error?.message ?? tr('permission denied')))
     setEditing(null)
-    setMessage('Saved. The edge box learns this photo again within a minute.')
+    setMessage(tr('Saved. The edge box learns this photo again within a minute.'))
     setLocalReload((n) => n + 1)
   }
 
@@ -280,23 +281,19 @@ export function StaffPhotos({
   return (
     <div className="sf-field sf-field--wide sp-box">
       <span>
-        Biometric photos for 360° recognition ({saved.length + counted}/{MAX_BIOMETRIC_PHOTOS})
+        {tr("Biometric photos for 360° recognition (")}{saved.length + counted}/{MAX_BIOMETRIC_PHOTOS})
       </span>
       <small>
-        Each photo must show this staff. The whole body is not needed: a photo of the head, the upper body or any other
-        part works, from any side. The photo is not cropped: a box is placed on each body part (Head red, Upper body
-        yellow, Lower body blue, Feet green), and only what is inside the boxes is learnt. Use <b>Adjust</b> to move or
-        resize the boxes, add or remove parts and set the angle (front 0°, left side 90°, back 180°, right side 270°).
-        Photos are uploaded when you save.
+        {tr("Each photo must show this staff. The whole body is not needed: a photo of the head, the upper body or any other part works, from any side. The photo is not cropped: a box is placed on each body part (Head red, Upper body yellow, Lower body blue, Feet green), and only what is inside the boxes is learnt. Use")} <b>{tr("Adjust")}</b> {tr("to move or resize the boxes, add or remove parts and set the angle (front 0°, left side 90°, back 180°, right side 270°). Photos are uploaded when you save.")}
       </small>
 
-      <table className="sp-cover" aria-label="360° body coverage">
+      <table className="sp-cover" aria-label={tr("360° body coverage")}>
         <thead>
           <tr>
-            <th scope="col">View angle</th>
+            <th scope="col">{tr("View angle")}</th>
             {BODY_PARTS.map((p) => (
               <th key={p} scope="col">
-                {p}
+                {tr(p)}
               </th>
             ))}
           </tr>
@@ -305,13 +302,13 @@ export function StaffPhotos({
           {SIDES.map((s) => (
             <tr key={s.name}>
               <th scope="row">
-                {s.name} ({s.angle}°)
+                {tr(s.name)} ({s.angle}°)
               </th>
               {BODY_PARTS.map((p) => {
                 const c = cell(s.name, p)
                 return (
                   <td key={p} className={c ? `sp-cell sp-cell--${c}` : 'sp-cell'}>
-                    {c === 'enrolled' ? '✓ Learnt' : c === 'saved' ? 'Saved' : c === 'new' ? 'To upload' : '—'}
+                    {c === 'enrolled' ? '✓ Learnt' : c === 'saved' ? tr('Saved') : c === 'new' ? tr('To upload') : '—'}
                   </td>
                 )
               })}
@@ -320,8 +317,8 @@ export function StaffPhotos({
         </tbody>
       </table>
       <small>
-        {covered}/16 covered (each angle counts for its nearest side, ±45°).{' '}
-        {allSides ? '360° covered: every side of the body has a photo.' : 'Add photos of the missing sides for 360° recognition.'}
+        {covered}{tr("/16 covered (each angle counts for its nearest side, ±45°).")}{' '}
+        {allSides ? tr('360° covered: every side of the body has a photo.') : tr('Add photos of the missing sides for 360° recognition.')}
       </small>
 
       <div className="sp-actions">
@@ -331,7 +328,7 @@ export function StaffPhotos({
           disabled={disabled || room <= 0}
           onClick={() => inputRef.current?.click()}
         >
-          Add photos
+          {tr("Add photos")}
         </button>
         <input
           ref={inputRef}
@@ -347,7 +344,7 @@ export function StaffPhotos({
       </div>
 
       {message && <p className="sp-msg sp-note">{message}</p>}
-      {loadError && <p className="ds-error sp-msg">Failed to load the saved photos: {loadError}</p>}
+      {loadError && <p className="ds-error sp-msg">{tr("Failed to load the saved photos:")} {loadError}</p>}
 
       {(saved.length > 0 || pending.length > 0) && (
         <ul className="sp-grid">
@@ -361,7 +358,7 @@ export function StaffPhotos({
                 </div>
                 <span className="sp-tag sp-tag--ok">{label}</span>
                 <span className="sp-state" title={s.enrol_note ?? undefined}>
-                  {ENROL_TEXT[s.enrol_status]}
+                  {tr(ENROL_TEXT[s.enrol_status])}
                   {s.enrol_status === 'Failed' && s.enrol_note ? `: ${s.enrol_note}` : ''}
                 </span>
                 <button
@@ -370,14 +367,14 @@ export function StaffPhotos({
                   disabled={disabled || !s.url}
                   onClick={() => setEditing({ kind: 'saved', id: s.biometric_photo_id })}
                 >
-                  Adjust
+                  {tr("Adjust")}
                 </button>
                 <button
                   type="button"
                   className="sp-remove"
                   disabled={disabled || removing === s.biometric_photo_id}
                   onClick={() => removeSaved(s)}
-                  aria-label="Delete saved photo"
+                  aria-label={tr("Delete saved photo")}
                 >
                   ×
                 </button>
@@ -392,12 +389,12 @@ export function StaffPhotos({
                   <img src={p.preview} alt={p.name} />
                   {p.status === 'ok' && p.partBoxes && <BoxOverlay boxes={p.partBoxes} />}
                 </div>
-                {p.status === 'checking' && <span className="sp-tag">Checking…</span>}
+                {p.status === 'checking' && <span className="sp-tag">{tr("Checking…")}</span>}
                 {p.status === 'rejected' && <span className="sp-tag sp-tag--bad">✕ {p.reason}</span>}
                 {p.status === 'ok' && (
                   <>
                     <span className={ready ? 'sp-tag sp-tag--ok' : 'sp-tag sp-tag--warn'}>
-                      {ready ? `✓ ${bodyLabel(photoAngle(p), p.parts ?? [])}` : 'Draw the boxes and choose the angle'}
+                      {ready ? `✓ ${bodyLabel(photoAngle(p), p.parts ?? [])}` : tr('Draw the boxes and choose the angle')}
                     </span>
                     {p.note && <span className="sp-tag sp-tag--warn">{p.note}</span>}
                     <button
@@ -406,9 +403,9 @@ export function StaffPhotos({
                       disabled={disabled}
                       onClick={() => setEditing({ kind: 'pending', key: p.key })}
                     >
-                      Adjust
+                      {tr("Adjust")}
                     </button>
-                    <span className="sp-state">Not uploaded yet</span>
+                    <span className="sp-state">{tr("Not uploaded yet")}</span>
                   </>
                 )}
                 <button
@@ -416,7 +413,7 @@ export function StaffPhotos({
                   className="sp-remove"
                   disabled={disabled}
                   onClick={() => removePending(p.key)}
-                  aria-label="Remove photo"
+                  aria-label={tr("Remove photo")}
                 >
                   ×
                 </button>
@@ -429,7 +426,7 @@ export function StaffPhotos({
       {editPending && (
         <PhotoEditor
           src={editPending.preview}
-          title={`Adjust photo: ${editPending.name}`}
+          title={tr("Adjust photo: {0}", editPending.name)}
           angle={editPending.angle ?? null}
           boxes={editPending.partBoxes ?? {}}
           personBox={editPending.personBox}
@@ -440,7 +437,7 @@ export function StaffPhotos({
       {editSaved?.url && (
         <PhotoEditor
           src={editSaved.url}
-          title="Adjust saved photo (the edge box learns it again)"
+          title={tr("Adjust saved photo (the edge box learns it again)")}
           angle={editSaved.body_view_angle}
           boxes={editSaved.part_boxes ?? {}}
           saving={savingEdit}

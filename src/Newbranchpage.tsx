@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { supabase } from './lib/supabase'
 import './Branches.css'
 import './Newbranch.css'
+import { tr } from './i18n'
 
 const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined
 // Advanced markers need a map ID. DEMO_MAP_ID works for development;
@@ -27,7 +28,7 @@ function loadGoogleMaps(): Promise<void> {
     s.async = true
     s.onerror = () => {
       mapsLoader = null
-      reject(new Error('Google Maps could not be loaded. Check the API key and your connection.'))
+      reject(new Error(tr('Google Maps could not be loaded. Check the API key and your connection.')))
     }
     document.head.appendChild(s)
   })
@@ -40,7 +41,7 @@ function pinContent(name: string) {
   wrap.className = 'nb-pin'
   const label = document.createElement('span')
   label.className = 'nb-pin-label'
-  label.textContent = name.trim() || 'New branch'
+  label.textContent = name.trim() || tr('New branch')
   const dot = document.createElement('span')
   dot.className = 'nb-pin-dot'
   wrap.append(label, dot)
@@ -223,7 +224,7 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
           map.setZoom(17)
         })
       } catch (err) {
-        if (!cancelled) setMapError(err instanceof Error ? err.message : 'Google Maps failed to load.')
+        if (!cancelled) setMapError(err instanceof Error ? err.message : tr('Google Maps failed to load.'))
       }
     })()
 
@@ -254,12 +255,12 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
     const city = details.city.trim()
     const state = details.state.trim()
 
-    if (!branch_name) return fail('Enter the branch name.')
+    if (!branch_name) return fail(tr('Enter the branch name.'))
     if (details.latitude === null || details.longitude === null || !fullAddress)
-      return fail('Search for the address and pick it from the list.')
+      return fail(tr('Search for the address and pick it from the list.'))
     if (!postal_code || !city || !state)
-      return fail('Postal code, city and state are required. Fill in the ones Google left blank.')
-    if (!createdAt) return fail('Choose the date created.')
+      return fail(tr('Postal code, city and state are required. Fill in the ones Google left blank.'))
+    if (!createdAt) return fail(tr('Choose the date created.'))
 
     // Default date (today) = save the exact current time; a chosen date = start of that day
     const created_at =
@@ -283,10 +284,10 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
     })
     setSaving(false)
 
-    if (error) return fail(`Failed to save the branch ${branch_name}: ${error.message}`)
+    if (error) return fail(tr("Failed to save the branch {0}: {1}", branch_name, error.message))
 
     setSaved(true)
-    setNotice({ type: 'success', text: `The branch ${branch_name} is saved successfully` })
+    setNotice({ type: 'success', text: tr("The branch {0} is saved successfully", branch_name) })
   }
 
   const setText = (key: TextKey) => (e: ChangeEvent<HTMLInputElement>) =>
@@ -296,14 +297,14 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
     <>
       <button type="button" className="bc-btn nb-back" onClick={onBack}>
         <ArrowLeftIcon />
-        Back to Branch Menu
+        {tr("Back to Branch Menu")}
       </button>
 
       <h1 className="nb-title">
         <BranchPlusIcon />
-        New Branch
+        {tr("New Branch")}
       </h1>
-      <p className="ds-lead">Search the address and the details are filled in for you.</p>
+      <p className="ds-lead">{tr("Search the address and the details are filled in for you.")}</p>
 
       {notice && (
         <p className={`bp-notice bp-notice-${notice.type}`} role="status">
@@ -314,54 +315,54 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
 
       <section className="ds-panel nb-panel">
         <label className="nb-field">
-          <span>Branch name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Jack Studio Shah Alam" />
+          <span>{tr("Branch name")}</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("e.g. Jack Studio Shah Alam")} />
         </label>
 
         <div className="nb-field">
-          <span>Address</span>
+          <span>{tr("Address")}</span>
           <div ref={autocompleteDiv} className="nb-autocomplete">
-            {!mapError && <small className="nb-hint">Loading address search…</small>}
+            {!mapError && <small className="nb-hint">{tr("Loading address search…")}</small>}
           </div>
         </div>
 
         {mapError ? (
           <p className="ds-error">{mapError}</p>
         ) : (
-          <div ref={mapDiv} className="nb-map" aria-label="Map" />
+          <div ref={mapDiv} className="nb-map" aria-label={tr("Map")} />
         )}
 
         <div className="nb-grid">
           <label className="nb-field nb-span2">
-            <span>Full address</span>
-            <input readOnly value={fullAddress} placeholder="Filled in from the address you select" />
+            <span>{tr("Full address")}</span>
+            <input readOnly value={fullAddress} placeholder={tr("Filled in from the address you select")} />
           </label>
 
           {EDITABLE.map(({ key, label, optional }) => (
             <label className="nb-field" key={key}>
               <span>
-                {label}
-                {optional ? ' (optional)' : ''}
+                {tr(label)}
+                {optional ? tr(' (optional)') : ''}
               </span>
               <input readOnly value={details[key]} onChange={setText(key)} />
             </label>
           ))}
 
           <label className="nb-field">
-            <span>Google place ID</span>
+            <span>{tr("Google place ID")}</span>
             <input readOnly value={details.google_place_id} />
           </label>
           <label className="nb-field">
-            <span>Latitude</span>
+            <span>{tr("Latitude")}</span>
             <input readOnly value={details.latitude ?? ''} />
           </label>
           <label className="nb-field">
-            <span>Longitude</span>
+            <span>{tr("Longitude")}</span>
             <input readOnly value={details.longitude ?? ''} />
           </label>
 
           <label className="nb-field">
-            <span>Date created</span>
+            <span>{tr("Date created")}</span>
             <input type="date" value={createdAt} onChange={(e) => setCreatedAt(e.target.value)} />
           </label>
         </div>
@@ -369,7 +370,7 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
 
       <div className="nb-footer">
         <button type="button" className="nb-save" disabled={saving || saved} onClick={handleSave}>
-          {saving ? 'Saving…' : 'Save branch'}
+          {saving ? tr('Saving…') : tr('Save branch')}
         </button>
       </div>
     </>

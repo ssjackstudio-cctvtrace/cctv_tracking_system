@@ -1,4 +1,5 @@
 import type { Point } from './types'
+import { tr } from './i18n'
 
 // 3D floor space of one camera, saved in camera.floor_areas and read by the
 // edge box (edge/edge/space3d.py). Same shape on both sides:
@@ -336,13 +337,13 @@ export function calibrate(
   floorPoints: Point[],
   aspect: number,
 ): { calibration: Calibration } | { error: string } {
-  if (imagePoints.length !== 4 || floorPoints.length !== 4) return { error: 'Click exactly 4 floor marks.' }
-  if (spread(imagePoints) < 0.002) return { error: 'The 4 marks in the picture are too close together or in one line.' }
-  if (spread(floorPoints) < 0.05) return { error: 'The 4 floor positions (metres) are too close together or in one line.' }
+  if (imagePoints.length !== 4 || floorPoints.length !== 4) return { error: tr('Click exactly 4 floor marks.') }
+  if (spread(imagePoints) < 0.002) return { error: tr('The 4 marks in the picture are too close together or in one line.') }
+  if (spread(floorPoints) < 0.05) return { error: tr('The 4 floor positions (metres) are too close together or in one line.') }
   const img = imagePoints.map((p) => ({ x: p.x * aspect, y: p.y }))
   const H = homography(floorPoints, img) // floor (X, Y) → picture (u, v)
   const Hinv = H && invert3(H)
-  if (!H || !Hinv) return { error: 'These 4 marks do not make a floor. Check the metres you typed.' }
+  if (!H || !Hinv) return { error: tr('These 4 marks do not make a floor. Check the metres you typed.') }
 
   // Lens (focal length f) from the floor's right angle: the two floor axes are
   // perpendicular and equally long in 3D. Principal point = picture centre.
@@ -374,7 +375,7 @@ export function calibrate(
   if (camZ() < 0) r3 = r3.map((v) => -v)
   const height = camZ()
   if (!(height > 0.3 && height < 15))
-    return { error: `The marks give a camera height of ${height.toFixed(2)} m, which is not possible. Check the 4 marks and metres.` }
+    return { error: tr("The marks give a camera height of {0} m, which is not possible. Check the 4 marks and metres.", height.toFixed(2)) }
 
   // P = K [r1 r2 r3 t]
   const K = [

@@ -4,6 +4,8 @@
 
 import { sideOf } from './Bodycheck'
 
+import { tr } from './i18n'
+
 type Person = { member_no?: string; staff_no?: string; full_name?: string }
 type Template = { biometric_photo: { member: Person | null; staff: Person | null } | null } | null
 
@@ -34,7 +36,7 @@ export const matchedName = (r: RecognitionMatch) => personOf(r)?.full_name ?? '�
 export function recognisedBy(r: RecognitionMatch): string {
   const hasAngle = r.body_view_angle !== null && r.body_view_angle !== undefined
   if (!hasAngle && !r.matched_parts?.length) return '—'
-  const view = hasAngle ? `${sideOf(r.body_view_angle!)} ${r.body_view_angle}°` : 'Body'
-  const parts = r.matched_parts?.length ? ` (${r.matched_parts.join(', ')})` : ''
+  const view = hasAngle ? `${tr(sideOf(r.body_view_angle!))} ${r.body_view_angle}°` : tr('Body')
+  const parts = r.matched_parts?.length ? ` (${r.matched_parts.map((p) => tr(p)).join(', ')})` : ''
   return `${view}${parts}`
 }

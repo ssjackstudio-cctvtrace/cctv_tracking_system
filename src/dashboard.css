@@ -126,6 +126,40 @@
 }
 .ds-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--ds-signal); }
 
+/* Language: English / 中文 / Melayu, above "System online" (takes over pushing the bottom block down) */
+.ds-lang { margin-top: auto; padding: 0.75rem 0.75rem 0; }
+.ds-lang + .ds-live { margin-top: 0; }
+.ds-lang-title { display: block; margin-bottom: 0.4rem; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: #9db2bb; }
+.ds-lang-buttons { display: flex; border: 1px solid var(--ds-line); border-radius: 8px; overflow: hidden; }
+.ds-lang-buttons button {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: #b9cad1;
+  font: inherit;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ds-lang-buttons button + button { border-left: 1px solid var(--ds-line); }
+.ds-lang-buttons button:hover { background: var(--ds-ink-2); color: #fff; }
+.ds-lang-buttons button.active { background: var(--ds-lens); color: var(--ds-ink); font-weight: 600; }
+.ds-lang-buttons button:focus-visible { outline: 2px solid var(--ds-lens); outline-offset: -2px; }
+.ds-lang-short { display: none; }
+/* Hidden sidebar: the three buttons stack as EN / 中 / BM */
+.ds--collapsed .ds-lang { padding: 0.5rem 0 0; }
+.ds--collapsed .ds-lang-title,
+.ds--collapsed .ds-lang-full { display: none; }
+.ds--collapsed .ds-lang-short { display: inline; }
+.ds--collapsed .ds-lang-buttons { flex-direction: column; }
+.ds--collapsed .ds-lang-buttons button + button { border-left: 0; border-top: 1px solid var(--ds-line); }
+@media (max-width: 760px) {
+  .ds-lang { margin-top: 0.5rem; }
+  .ds--collapsed .ds-lang { display: none; } /* phone, hidden sidebar: one row of menu icons only */
+}
+
 /* Current time, under "System online", right aligned */
 .ds-clock {
   display: block;

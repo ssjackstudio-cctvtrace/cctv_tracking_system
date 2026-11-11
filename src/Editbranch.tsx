@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase'
 import type { Branch } from './types'
 import './Branches.css'
 import './Newbranch.css'
+import { tr } from './i18n'
 
 const COLUMNS =
   'branch_id, branch_name, house_unit, street, township, formatted_address, postal_code, city, state, country, google_place_id, latitude, longitude, created_at'
@@ -37,7 +38,7 @@ function loadGoogleMaps(): Promise<void> {
     s.async = true
     s.onerror = () => {
       mapsLoader = null
-      reject(new Error('Google Maps could not be loaded. Check the API key and your connection.'))
+      reject(new Error(tr('Google Maps could not be loaded. Check the API key and your connection.')))
     }
     document.head.appendChild(s)
   })
@@ -50,7 +51,7 @@ function pinContent(name: string) {
   wrap.className = 'nb-pin'
   const label = document.createElement('span')
   label.className = 'nb-pin-label'
-  label.textContent = name.trim() || 'Branch'
+  label.textContent = name.trim() || tr('Branch')
   const dot = document.createElement('span')
   dot.className = 'nb-pin-dot'
   wrap.append(label, dot)
@@ -144,7 +145,7 @@ function BackButton({ onBack }: { onBack: () => void }) {
   return (
     <button type="button" className="bc-btn nb-back" onClick={onBack}>
       <ArrowLeftIcon />
-      Back to Branch Menu
+      {tr("Back to Branch Menu")}
     </button>
   )
 }
@@ -164,7 +165,7 @@ export default function EditBranchPage({ branchId, onBack }: { branchId: string;
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) setLoadError(error.message)
-        else if (!data) setLoadError('Branch not found. It may have been deleted.')
+        else if (!data) setLoadError(tr('Branch not found. It may have been deleted.'))
         else setBranch(data as Branch)
       })
     return () => {
@@ -177,9 +178,9 @@ export default function EditBranchPage({ branchId, onBack }: { branchId: string;
       <>
         <BackButton onBack={onBack} />
         {loadError ? (
-          <p className="ds-error">Failed to load the branch: {loadError}</p>
+          <p className="ds-error">{tr("Failed to load the branch:")} {loadError}</p>
         ) : (
-          <p className="ds-empty">Loading…</p>
+          <p className="ds-empty">{tr("Loading…")}</p>
         )}
       </>
     )
@@ -282,7 +283,7 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
           map.setZoom(17)
         })
       } catch (err) {
-        if (!cancelled) setMapError(err instanceof Error ? err.message : 'Google Maps failed to load.')
+        if (!cancelled) setMapError(err instanceof Error ? err.message : tr('Google Maps failed to load.'))
       }
     })()
 
@@ -311,12 +312,12 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
     const city = details.city.trim()
     const state = details.state.trim()
 
-    if (!branch_name) return fail('Enter the branch name.')
+    if (!branch_name) return fail(tr('Enter the branch name.'))
     if (details.latitude === null || details.longitude === null || !fullAddress)
-      return fail('Search for the address and pick it from the list.')
+      return fail(tr('Search for the address and pick it from the list.'))
     if (!postal_code || !city || !state)
-      return fail('The selected address has no postal code, city or state. Search a more specific address.')
-    if (!createdAt) return fail('Choose the date created.')
+      return fail(tr('The selected address has no postal code, city or state. Search a more specific address.'))
+    if (!createdAt) return fail(tr('Choose the date created.'))
 
     // Keep the saved timestamp if the date was not changed
     const created_at =
@@ -346,13 +347,13 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
       .select('branch_id')
     setSaving(false)
 
-    if (error) return fail(`Failed to update the branch ${branch_name}: ${error.message}`)
+    if (error) return fail(tr("Failed to update the branch {0}: {1}", branch_name, error.message))
     // RLS can block silently: no error, but zero rows come back
     if (!data || data.length === 0)
-      return fail(`Failed to update the branch ${branch_name}: permission denied (check the update policy on the branch table)`)
+      return fail(tr("Failed to update the branch {0}: permission denied (check the update policy on the branch table)", branch_name))
 
     setSaved(true)
-    setNotice({ type: 'success', text: `The branch ${branch_name} is updated successfully` })
+    setNotice({ type: 'success', text: tr("The branch {0} is updated successfully", branch_name) })
   }
 
   return (
@@ -361,9 +362,9 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
 
       <h1 className="nb-title">
         <BranchEditIcon />
-        Edit Branch
+        {tr("Edit Branch")}
       </h1>
-      <p className="ds-lead">Change the name or date, or search a new address to update the location.</p>
+      <p className="ds-lead">{tr("Change the name or date, or search a new address to update the location.")}</p>
 
       {notice && (
         <p className={`bp-notice bp-notice-${notice.type}`} role="status">
@@ -374,54 +375,54 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
 
       <section className="ds-panel nb-panel">
         <label className="nb-field">
-          <span>Branch name</span>
+          <span>{tr("Branch name")}</span>
           <input value={name} onChange={(e) => setName(e.target.value)} />
         </label>
 
         <div className="nb-field">
-          <span>Address (search only if you want to change it)</span>
+          <span>{tr("Address (search only if you want to change it)")}</span>
           <div ref={autocompleteDiv} className="nb-autocomplete">
-            {!mapError && <small className="nb-hint">Loading address search…</small>}
+            {!mapError && <small className="nb-hint">{tr("Loading address search…")}</small>}
           </div>
         </div>
 
         {mapError ? (
           <p className="ds-error">{mapError}</p>
         ) : (
-          <div ref={mapDiv} className="nb-map" aria-label="Map" />
+          <div ref={mapDiv} className="nb-map" aria-label={tr("Map")} />
         )}
 
         <div className="nb-grid">
           <label className="nb-field nb-span2">
-            <span>Full address</span>
+            <span>{tr("Full address")}</span>
             <input readOnly value={fullAddress} />
           </label>
 
           {FIELDS.map(({ key, label, optional }) => (
             <label className="nb-field" key={key}>
               <span>
-                {label}
-                {optional ? ' (optional)' : ''}
+                {tr(label)}
+                {optional ? tr(' (optional)') : ''}
               </span>
               <input readOnly value={details[key]} />
             </label>
           ))}
 
           <label className="nb-field">
-            <span>Google place ID</span>
+            <span>{tr("Google place ID")}</span>
             <input readOnly value={details.google_place_id} />
           </label>
           <label className="nb-field">
-            <span>Latitude</span>
+            <span>{tr("Latitude")}</span>
             <input readOnly value={details.latitude ?? ''} />
           </label>
           <label className="nb-field">
-            <span>Longitude</span>
+            <span>{tr("Longitude")}</span>
             <input readOnly value={details.longitude ?? ''} />
           </label>
 
           <label className="nb-field">
-            <span>Date created</span>
+            <span>{tr("Date created")}</span>
             <input type="date" value={createdAt} onChange={(e) => setCreatedAt(e.target.value)} />
           </label>
         </div>
@@ -429,7 +430,7 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
 
       <div className="nb-footer">
         <button type="button" className="nb-save" disabled={saving || saved} onClick={handleUpdate}>
-          {saving ? 'Updating…' : 'Update branch'}
+          {saving ? tr('Updating…') : tr('Update branch')}
         </button>
       </div>
     </>

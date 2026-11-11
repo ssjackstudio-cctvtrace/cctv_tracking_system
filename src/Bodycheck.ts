@@ -17,6 +17,7 @@
 // supabase/body_view_angle_staff_track.sql
 
 import type { BodyPart } from './types'
+import { tr } from './i18n'
 export type { BodyPart }
 
 const MP_VERSION = '0.10.35'
@@ -62,9 +63,9 @@ export const ANGLE_CHOICES: { angle: number; name: string }[] = [
 
 // "Left side 95° · Head, Upper body" / "Whole body · Front 0°"
 export function bodyLabel(angle: number | null, parts: BodyPart[]): string {
-  const view = angle === null ? 'Angle not known' : `${sideOf(angle)} ${angle}°`
-  if (parts.length === BODY_PARTS.length) return `Whole body · ${view}`
-  return parts.length ? `${view} · ${parts.join(', ')}` : view
+  const view = angle === null ? tr('Angle not known') : `${tr(sideOf(angle))} ${angle}°`
+  if (parts.length === BODY_PARTS.length) return tr("Whole body · {0}", view)
+  return parts.length ? `${view} · ${parts.map((p) => tr(p)).join(', ')}` : view
 }
 
 export type BodyCheck =
@@ -141,7 +142,7 @@ function drawScaled(bitmap: ImageBitmap, maxSide: number): HTMLCanvasElement {
 
 const toJpeg = (canvas: HTMLCanvasElement) =>
   new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not convert the photo'))), 'image/jpeg', 0.9),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(tr('Could not convert the photo')))), 'image/jpeg', 0.9),
   )
 
 type Box = [number, number, number, number] // pixels x1, y1, x2, y2
@@ -259,18 +260,18 @@ export function findParts(lm: Landmark[] | null, person: Box, w: number, h: numb
 
 // ---------------------------------------------------------------- check one photo
 export async function checkStaffPhoto(file: File): Promise<BodyCheck> {
-  if (!file.type.startsWith('image/')) return { ok: false, reason: 'This file is not a photo.' }
-  if (file.size > MAX_FILE_MB * 1024 * 1024) return { ok: false, reason: `The photo is larger than ${MAX_FILE_MB} MB.` }
+  if (!file.type.startsWith('image/')) return { ok: false, reason: tr('This file is not a photo.') }
+  if (file.size > MAX_FILE_MB * 1024 * 1024) return { ok: false, reason: tr("The photo is larger than {0} MB.", MAX_FILE_MB) }
 
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   } catch {
-    return { ok: false, reason: 'This photo cannot be opened. Use a JPG or PNG photo.' }
+    return { ok: false, reason: tr('This photo cannot be opened. Use a JPG or PNG photo.') }
   }
   try {
     if (Math.min(bitmap.width, bitmap.height) < 200)
-      return { ok: false, reason: 'The photo is too small (at least 200 × 200 pixels).' }
+      return { ok: false, reason: tr('The photo is too small (at least 200 × 200 pixels).') }
     const canvas = drawScaled(bitmap, MAX_SIZE)
     const w = canvas.width
     const h = canvas.height
@@ -291,7 +292,7 @@ export async function checkStaffPhoto(file: File): Promise<BodyCheck> {
     try {
       m = await loadModels()
     } catch {
-      return manual('The person checker could not be loaded: draw the body part boxes and choose the angle.')
+      return manual(tr('The person checker could not be loaded: draw the body part boxes and choose the angle.'))
     }
 
     // 1. People in the photo
@@ -313,7 +314,7 @@ export async function checkStaffPhoto(file: File): Promise<BodyCheck> {
         .slice(1)
         .some((p) => p.score >= OTHER_PERSON_SCORE && area(p.box) >= OTHER_PERSON_AREA * area(person!) && iou(p.box, person!) < 0.3)
     )
-      return manual('More than one person found: draw the boxes on this staff only, and choose the angle.')
+      return manual(tr('More than one person found: draw the boxes on this staff only, and choose the angle.'))
     if (!person && lm) {
       // the detector missed them but the landmarks found a body: their box
       const pts = lm.filter((p) => (p.visibility ?? 0) >= 0.3 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1)
@@ -324,7 +325,7 @@ export async function checkStaffPhoto(file: File): Promise<BodyCheck> {
         person = [Math.max(0, Math.min(...xs) - pad), Math.max(0, Math.min(...ys) - 2 * pad), Math.min(w, Math.max(...xs) + pad), Math.min(h, Math.max(...ys) + pad)]
       }
     }
-    if (!person) return manual('No person found automatically: draw the body part boxes and choose the angle.')
+    if (!person) return manual(tr('No person found automatically: draw the body part boxes and choose the angle.'))
     person = [Math.max(0, person[0]), Math.max(0, person[1]), Math.min(w, person[2]), Math.min(h, person[3])]
 
     // 2. Angle and parts (landmarks of the person found above only)
@@ -351,9 +352,9 @@ export async function checkStaffPhoto(file: File): Promise<BodyCheck> {
     for (const p of parts) if (boxes[p]) partBoxes[p] = rel(boxes[p]!)
     const small = (person[3] - person[1]) / h < MIN_PERSON_HEIGHT
     const note = needs
-      ? 'Body points not clear: check the boxes and choose the angle.'
+      ? tr('Body points not clear: check the boxes and choose the angle.')
       : small
-        ? 'The person is small in this photo: check the boxes.'
+        ? tr('The person is small in this photo: check the boxes.')
         : undefined
     return { ...base, needs: needs || small, note, angle, parts, partBoxes, personBox: rel(person) }
   } finally {

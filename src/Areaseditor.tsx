@@ -28,6 +28,7 @@ import {
   type Region,
   type RegionKind,
 } from './space3d'
+import { tr } from './i18n'
 
 // ---------- 3D helpers (shared by the editor and the live video) ----------
 type P3 = [number, number, number]
@@ -387,7 +388,7 @@ export function AreasEditor({
   const freeze = () => {
     const still = grabFrame()
     if (!still && !camera.last_snapshot_url) {
-      setMessage('Wait until the live video shows a picture, then try again.')
+      setMessage(tr('Wait until the live video shows a picture, then try again.'))
       return false
     }
     setFrozen(still)
@@ -419,19 +420,19 @@ export function AreasEditor({
     const tilt = fitTilt(seen, aspect, auto.hfov, auto.k1, auto.height)
     if (tilt === null) {
       setMessage(
-        `Not enough people seen yet (${seen.length}). Keep this page open with the live video playing while people walk past, then try again.`,
+        tr("Not enough people seen yet ({0}). Keep this page open with the live video playing while people walk past, then try again.", seen.length),
       )
       return
     }
     setAuto({ ...auto, tilt })
-    setMessage(`Tilt worked out from ${seen.length} views of people: ${tilt}°. Now press "Make X / Y / Z lines" and drag the dots onto the floor.`)
+    setMessage(tr("Tilt worked out from {0} views of people: {1}°. Now press \"Make X / Y / Z lines\" and drag the dots onto the floor.", seen.length, tilt))
   }
 
   const makeLines = () => {
     if (!auto) return
-    if (mesh && !window.confirm('Make the X / Y / Z lines again from the sliders? The dots you dragged are lost.')) return
+    if (mesh && !window.confirm(tr('Make the X / Y / Z lines again from the sliders? The dots you dragged are lost.'))) return
     setMesh(initialMesh(autoCalibration(aspect, auto), step))
-    setMessage('Drag each dot onto the real floor: X lines (red) and Y lines (green) on straight floor lines such as tile joints, Z poles (blue) on something of known height.')
+    setMessage(tr('Drag each dot onto the real floor: X lines (red) and Y lines (green) on straight floor lines such as tile joints, Z poles (blue) on something of known height.'))
   }
 
   const startArea = (r?: Region) => {
@@ -538,7 +539,7 @@ export function AreasEditor({
     const { error } = await supabase.from(TABLES.camera).update({ floor_areas: value }).eq('camera_id', camera.camera_id)
     setSaving(false)
     if (error) {
-      setMessage(`Could not save: ${error.message}`)
+      setMessage(tr("Could not save: {0}", error.message))
       return
     }
     setSaved(value)
@@ -550,20 +551,20 @@ export function AreasEditor({
   const saveCalibration = () => {
     if (!trial) return
     if (trial.mesh && !meshHasZ(trial)) {
-      setMessage('Could not save: put at least one Z pole upright (its 1 m and 2 m dots above its floor dot).')
+      setMessage(tr('Could not save: put at least one Z pole upright (its 1 m and 2 m dots above its floor dot).'))
       return
     }
     store(
       { ...saved, calibration: trial },
       trial.mesh
-        ? `3D floor saved: ${trial.mesh.ys.length} X lines, ${trial.mesh.xs.length} Y lines, ${trial.mesh.poles.length} Z pole(s). The edge box starts using it within a minute.`
-        : `3D floor saved (camera ${trial.camera_height} m high, tilted ${trial.tilt}°). The edge box starts using it within a minute.`,
+        ? tr("3D floor saved: {0} X lines, {1} Y lines, {2} Z pole(s). The edge box starts using it within a minute.", trial.mesh.ys.length, trial.mesh.xs.length, trial.mesh.poles.length)
+        : tr("3D floor saved (camera {0} m high, tilted {1}°). The edge box starts using it within a minute.", trial.camera_height, trial.tilt),
     )
   }
 
   const resetCalibration = () => {
-    if (!window.confirm(`Reset the 3D floor of ${camera.camera_name} to the automatic floor (the dragged X / Y / Z lines are removed)? Areas stay.`)) return
-    store({ ...saved, calibration: null }, '3D floor reset to the automatic floor.')
+    if (!window.confirm(tr("Reset the 3D floor of {0} to the automatic floor (the dragged X / Y / Z lines are removed)? Areas stay.", camera.camera_name))) return
+    store({ ...saved, calibration: null }, tr('3D floor reset to the automatic floor.'))
   }
 
   const saveArea = () => {
@@ -571,17 +572,17 @@ export function AreasEditor({
     const zMin = Number(draft.z_min.replace(',', '.'))
     const zMax = Number(draft.z_max.replace(',', '.'))
     if (!Number.isFinite(zMin) || !Number.isFinite(zMax) || zMax <= zMin) {
-      setMessage('Could not save: the height "to" must be more than the height "from".')
+      setMessage(tr('Could not save: the height "to" must be more than the height "from".'))
       return
     }
     if (saved.inside_only && draft.kind === 'Traffic') {
-      setMessage('Could not save: this camera is Inside only, so it has no Traffic walkway.')
+      setMessage(tr('Could not save: this camera is Inside only, so it has no Traffic walkway.'))
       return
     }
     // Parts lying on other areas are cut off, so areas never overlap
     const cut = draft.image.length >= 3 ? trimArea(draft.image, otherOutlines, aspect) : null
     if (draft.image.length >= 3 && !cut) {
-      setMessage('Could not save: almost all of the seen floor lies on other areas. Draw it on the free part of the floor.')
+      setMessage(tr('Could not save: almost all of the seen floor lies on other areas. Draw it on the free part of the floor.'))
       return
     }
     const hidden = draft.hidden
@@ -589,7 +590,7 @@ export function AreasEditor({
       .map((h) => trimArea(h, otherOutlines, aspect))
       .filter((h): h is { image: Point[]; trimmed: boolean } => !!h)
     if (!cut && hidden.length === 0) {
-      setMessage('Could not save: draw the floor you can see (at least 3 dots) or a blind spot.')
+      setMessage(tr('Could not save: draw the floor you can see (at least 3 dots) or a blind spot.'))
       return
     }
     const region: Region = {
@@ -606,21 +607,21 @@ export function AreasEditor({
     const wasCut = !!cut?.trimmed || hidden.some((h) => h.trimmed)
     store(
       { ...saved, regions },
-      `Area "${region.name}" saved${hidden.length ? ` with ${hidden.length} blind spot(s)` : ''}${wasCut ? ' (the part on other areas was cut off)' : ''}. The edge box starts using it within a minute.`,
+      tr("Area \"{0}\" saved{1}{2}. The edge box starts using it within a minute.", region.name, hidden.length ? tr(" with {0} blind spot(s)", hidden.length) : '', wasCut ? tr(' (the part on other areas was cut off)') : ''),
     )
   }
 
   const deleteArea = (r: Region) => {
-    if (!window.confirm(`Delete the area "${r.name}"?`)) return
-    store({ ...saved, regions: saved.regions.filter((x) => x.id !== r.id) }, `Area "${r.name}" deleted.`)
+    if (!window.confirm(tr("Delete the area \"{0}\"?", r.name))) return
+    store({ ...saved, regions: saved.regions.filter((x) => x.id !== r.id) }, tr("Area \"{0}\" deleted.", r.name))
   }
 
   if (!background && !liveReady) {
     return (
       <section className="cam-line">
-        <h2>Shop Areas</h2>
+        <h2>{tr("Shop Areas")}</h2>
         <p className="cam-count-note">
-          Areas can be set once the edge box sends a picture (live video or snapshot) from this camera.
+          {tr("Areas can be set once the edge box sends a picture (live video or snapshot) from this camera.")}
         </p>
       </section>
     )
@@ -631,25 +632,21 @@ export function AreasEditor({
   const note =
     mode === 'calibrate'
       ? mesh
-        ? 'Drag every dot onto the real floor. X lines (red) and Y lines (green): put them on straight floor lines (tile joints, the foot of a wall or the counter) — they may bend near the picture edges, follow the floor. Z poles (blue): put the floor dot where something of known height stands, and its 1 m and 2 m dots at those heights (a shelf, a door frame, a staff of known height standing there). Use poles near and far. Add or remove lines where the floor needs them.'
-        : `First guess of the floor: type the camera's real height (now ${auto?.height ?? CAMERA_HEIGHT} m), click "Auto-fit tilt from people" if people walked past, then "Make X / Y / Z lines" and drag the lines onto the floor.`
+        ? tr('Drag every dot onto the real floor. X lines (red) and Y lines (green): put them on straight floor lines (tile joints, the foot of a wall or the counter) — they may bend near the picture edges, follow the floor. Z poles (blue): put the floor dot where something of known height stands, and its 1 m and 2 m dots at those heights (a shelf, a door frame, a staff of known height standing there). Use poles near and far. Add or remove lines where the floor needs them.')
+        : tr("First guess of the floor: type the camera's real height (now {0} m), click \"Auto-fit tilt from people\" if people walked past, then \"Make X / Y / Z lines\" and drag the lines onto the floor.", auto?.height ?? CAMERA_HEIGHT)
       : mode === 'area'
         ? draft && draft.target >= 0
-          ? `Blind spot ${draft.target + 1} (dotted): click dots around floor of this area that is HIDDEN behind the counter / a table / a display, where people still walk or stand. Someone whose body ends here has their feet hidden: the edge box works out where they stand from the top of their head.`
+          ? tr("Blind spot {0} (dotted): click dots around floor of this area that is HIDDEN behind the counter / a table / a display, where people still walk or stand. Someone whose body ends here has their feet hidden: the edge box works out where they stand from the top of their head.", draft.target + 1)
           : drawing.length < 3
-            ? 'Click the corners of the floor you can SEE in this area, one after another (at least 3). A dot near another area’s corner or edge snaps onto it. Drag a dot to move it; right-click a dot to remove it.'
+            ? tr('Click the corners of the floor you can SEE in this area, one after another (at least 3). A dot near another area’s corner or edge snaps onto it. Drag a dot to move it; right-click a dot to remove it.')
             : trimmed?.trimmed
-              ? 'The coloured shape is what will be saved: the part lying on other areas is cut off automatically. Keep clicking to add corners, drag dots to adjust, or add a blind spot.'
-              : 'Keep clicking to add corners, drag dots to adjust (right-click removes one), add a blind spot for floor hidden behind furniture, or Save.'
-        : `${
-            saved.inside_only
-              ? 'Inside only: everyone this camera sees is inside the shop (In only, never Passed By / Out); places without an area count as Purchasing.'
-              : 'Counter and Purchasing areas are inside the shop (In). Traffic is the walkway outside the shop (Passed By). Everywhere else (grey) is Out of Range.'
-          } Each area is the floor you can see (solid line) plus its blind spots (dotted): floor hidden behind the counter or tables where people still stand. ${
-            cal?.mesh
-              ? `3D floor: dragged by hand (${cal.mesh.ys.length} X lines, ${cal.mesh.xs.length} Y lines, ${cal.mesh.poles.length} Z poles).`
-              : `3D floor: automatic (camera ${(cal?.camera_height ?? CAMERA_HEIGHT).toFixed(2)} m high) — press "Adjust 3D floor" and drag the X / Y / Z lines onto the floor for exact spots behind the counter.`
-          }`
+              ? tr('The coloured shape is what will be saved: the part lying on other areas is cut off automatically. Keep clicking to add corners, drag dots to adjust, or add a blind spot.')
+              : tr('Keep clicking to add corners, drag dots to adjust (right-click removes one), add a blind spot for floor hidden behind furniture, or Save.')
+        : tr("{0} Each area is the floor you can see (solid line) plus its blind spots (dotted): floor hidden behind the counter or tables where people still stand. {1}", saved.inside_only
+              ? tr('Inside only: everyone this camera sees is inside the shop (In only, never Passed By / Out); places without an area count as Purchasing.')
+              : tr('Counter and Purchasing areas are inside the shop (In). Traffic is the walkway outside the shop (Passed By). Everywhere else (grey) is Out of Range.'), cal?.mesh
+              ? tr("3D floor: dragged by hand ({0} X lines, {1} Y lines, {2} Z poles).", cal.mesh.ys.length, cal.mesh.xs.length, cal.mesh.poles.length)
+              : tr("3D floor: automatic (camera {0} m high) — press \"Adjust 3D floor\" and drag the X / Y / Z lines onto the floor for exact spots behind the counter.", (cal?.camera_height ?? CAMERA_HEIGHT).toFixed(2)))
 
   // ----- picture overlay -----
   const meshRows = mesh ? mesh.nodes : []
@@ -668,29 +665,29 @@ export function AreasEditor({
   return (
     <section className="cam-line">
       <div className="cam-line-head">
-        <h2>Shop Areas</h2>
+        <h2>{tr("Shop Areas")}</h2>
         {mode === 'view' && (
           <div className="cam-line-actions">
             {cal && (
               <button type="button" className="cam-toggle" disabled={saving} onClick={resetCalibration}>
-                Reset 3D floor
+                {tr("Reset 3D floor")}
               </button>
             )}
             <button type="button" className="cam-toggle" onClick={startCalibrate}>
-              Adjust 3D floor
+              {tr("Adjust 3D floor")}
             </button>
             <button type="button" className="cam-line-save" onClick={() => startArea()}>
-              + Add area
+              {tr("+ Add area")}
             </button>
           </div>
         )}
         {mode === 'calibrate' && (
           <div className="cam-line-actions">
             <button type="button" className="cam-toggle" onClick={cancel}>
-              Cancel
+              {tr("Cancel")}
             </button>
             <button type="button" className="cam-line-save" disabled={!trial || saving} onClick={saveCalibration}>
-              {saving ? 'Saving…' : 'Save 3D floor'}
+              {saving ? tr('Saving…') : tr('Save 3D floor')}
             </button>
           </div>
         )}
@@ -702,13 +699,13 @@ export function AreasEditor({
               disabled={drawing.length === 0}
               onClick={() => setDraft(withTarget(draft, draft.target, drawing.slice(0, -1)))}
             >
-              Undo dot
+              {tr("Undo dot")}
             </button>
             <button type="button" className="cam-toggle" disabled={drawing.length === 0} onClick={() => setDraft(withTarget(draft, draft.target, []))}>
-              Redraw {draft.target < 0 ? 'outline' : 'blind spot'}
+              {draft.target < 0 ? tr('Redraw outline') : tr('Redraw blind spot')}
             </button>
             <button type="button" className="cam-toggle" onClick={cancel}>
-              Cancel
+              {tr("Cancel")}
             </button>
             <button
               type="button"
@@ -716,7 +713,7 @@ export function AreasEditor({
               disabled={(draft.image.length < 3 && !draft.hidden.some((h) => h.length >= 3)) || saving}
               onClick={saveArea}
             >
-              {saving ? 'Saving…' : 'Save area'}
+              {saving ? tr('Saving…') : tr('Save area')}
             </button>
           </div>
         )}
@@ -728,61 +725,61 @@ export function AreasEditor({
         <>
           <div className="cam-areas-form">
             <label>
-              Camera height (m)
+              {tr("Camera height (m)")}
               {/* measured from the floor to the camera lens; kept between 1.5 m and 6 m */}
               <DecimalInput value={auto.height ?? CAMERA_HEIGHT} onValue={(h) => setAuto((a) => a && { ...a, height: Math.min(Math.max(h, 1.5), 6) })} />
             </label>
             <label>
-              Tilt down: {auto.tilt}°
+              {tr("Tilt down:")} {auto.tilt}°
               <input type="range" min={5} max={85} step={0.5} value={auto.tilt} onChange={(e) => setAuto({ ...auto, tilt: Number(e.target.value) })} />
             </label>
             <label>
-              Lens width (centre): {auto.hfov}°
+              {tr("Lens width (centre):")} {auto.hfov}°
               <input type="range" min={40} max={120} step={0.1} value={auto.hfov} onChange={(e) => setAuto({ ...auto, hfov: Number(e.target.value) })} />
             </label>
             <label>
-              Lens curve: {auto.k1.toFixed(2)}
+              {tr("Lens curve:")} {auto.k1.toFixed(2)}
               <input type="range" min={-0.8} max={0} step={0.01} value={auto.k1} onChange={(e) => setAuto({ ...auto, k1: Number(e.target.value) })} />
             </label>
             <label>
               {(() => {
                 const a = lensAngles(aspect, auto.hfov, auto.k1)
-                return `View: ${a.across}° across · ${a.upDown}° up-down · ${a.corner}° corners`
+                return tr("View: {0}° across · {1}° up-down · {2}° corners", a.across, a.upDown, a.corner)
               })()}
               <button type="button" className="cam-toggle" onClick={() => setAuto({ ...auto, ...TAPO_C230 })}>
-                Tapo C230 lens (75° · 41° · 88°)
+                {tr("Tapo C230 lens (75° · 41° · 88°)")}
               </button>
             </label>
             <label>
-              Line spacing (m)
+              {tr("Line spacing (m)")}
               <DecimalInput value={step} onValue={(v) => setStep(Math.min(Math.max(v, 0.3), 3))} />
             </label>
           </div>
           <div className="cam-line-actions cam-mesh-actions">
             <button type="button" className="cam-toggle" onClick={autoFitTilt}>
-              Auto-fit tilt from people ({people?.current.length ?? 0})
+              {tr("Auto-fit tilt from people (")}{people?.current.length ?? 0})
             </button>
             <button type="button" className="cam-line-save" onClick={makeLines}>
-              {mesh ? 'Make X / Y / Z lines again' : 'Make X / Y / Z lines'}
+              {mesh ? tr('Make X / Y / Z lines again') : tr('Make X / Y / Z lines')}
             </button>
             {mesh && trial && (
               <>
                 <span className="cam-mesh-group" style={{ color: X_COLOR }}>
-                  X lines {mesh.ys.length}
+                  {tr("X lines")} {mesh.ys.length}
                   <button type="button" className="cam-toggle" onClick={() => setMesh(meshAddLine(trial, 'X'))}>+</button>
                   <button type="button" className="cam-toggle" disabled={mesh.ys.length <= 2} onClick={() => setMesh(meshRemoveLine(mesh, 'X'))}>−</button>
                 </span>
                 <span className="cam-mesh-group" style={{ color: Y_COLOR }}>
-                  Y lines {mesh.xs.length}
+                  {tr("Y lines")} {mesh.xs.length}
                   <button type="button" className="cam-toggle" onClick={() => setMesh(meshAddLine(trial, 'Y'))}>+</button>
                   <button type="button" className="cam-toggle" disabled={mesh.xs.length <= 2} onClick={() => setMesh(meshRemoveLine(mesh, 'Y'))}>−</button>
                 </span>
                 <span className="cam-mesh-group" style={{ color: Z_COLOR }}>
-                  Z poles {mesh.poles.length}
+                  {tr("Z poles")} {mesh.poles.length}
                   <button type="button" className="cam-toggle" onClick={() => setMesh({ ...mesh, poles: [...mesh.poles, meshNewPole(trial)] })}>+</button>
                   <button type="button" className="cam-toggle" disabled={mesh.poles.length <= 1} onClick={() => setMesh({ ...mesh, poles: mesh.poles.slice(0, -1) })}>−</button>
                 </span>
-                {!meshHasZ(trial) && <span className="cam-error">Z poles: the 1 m and 2 m dots must be ABOVE the floor dot.</span>}
+                {!meshHasZ(trial) && <span className="cam-error">{tr("Z poles: the 1 m and 2 m dots must be ABOVE the floor dot.")}</span>}
               </>
             )}
           </div>
@@ -792,36 +789,36 @@ export function AreasEditor({
       {mode === 'area' && draft && (
         <div className="cam-areas-form">
           <label>
-            Area name
-            <input value={draft.name} placeholder="e.g. Counter, POP Display – Shoes" onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+            {tr("Area name")}
+            <input value={draft.name} placeholder={tr("e.g. Counter, POP Display – Shoes")} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           </label>
           <label>
-            Kind (saved as track region)
+            {tr("Kind (saved as track region)")}
             <select value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as RegionKind })}>
               {REGION_KINDS.filter((k) => !(saved.inside_only && k === 'Traffic')).map((k) => (
                 <option key={k} value={k}>
                   {k === 'Purchasing'
-                    ? 'Purchasing (Point of Purchase display / shop floor) — In'
+                    ? tr('Purchasing (Point of Purchase display / shop floor) — In')
                     : k === 'Counter'
-                      ? 'Counter — In'
-                      : 'Traffic (walkway outside the shop) — Passed By'}
+                      ? tr('Counter — In')
+                      : tr('Traffic (walkway outside the shop) — Passed By')}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Drawing now
+            {tr("Drawing now")}
             <span className="cam-mesh-targets">
               <button type="button" className={`cam-toggle${draft.target < 0 ? ' cam-toggle--on' : ''}`} onClick={() => setDraft({ ...draft, target: -1 })}>
-                Floor you can see ({draft.image.length})
+                {tr("Floor you can see (")}{draft.image.length})
               </button>
               {draft.hidden.map((h, k) => (
                 <button key={k} type="button" className={`cam-toggle cam-toggle--dotted${draft.target === k ? ' cam-toggle--on' : ''}`} onClick={() => setDraft({ ...draft, target: k })}>
-                  Blind spot {k + 1} ({h.length})
+                  {tr("Blind spot")} {k + 1} ({h.length})
                 </button>
               ))}
               <button type="button" className="cam-toggle" onClick={() => setDraft({ ...draft, hidden: [...draft.hidden, []], target: draft.hidden.length })}>
-                + Blind spot
+                {tr("+ Blind spot")}
               </button>
               {draft.target >= 0 && (
                 <button
@@ -829,7 +826,7 @@ export function AreasEditor({
                   className="cam-toggle"
                   onClick={() => setDraft({ ...draft, hidden: draft.hidden.filter((_, k) => k !== draft.target), target: -1 })}
                 >
-                  Delete blind spot {draft.target + 1}
+                  {tr("Delete blind spot")} {draft.target + 1}
                 </button>
               )}
             </span>
@@ -853,7 +850,7 @@ export function AreasEditor({
         >
           <img
             src={background}
-            alt={`Picture from ${camera.camera_name}`}
+            alt={tr("Picture from {0}", camera.camera_name)}
             draggable={false}
             onLoad={(e) => {
               const img = e.currentTarget
@@ -931,21 +928,21 @@ export function AreasEditor({
             <>
               {mesh.ys.map((Y, i) => (
                 <span key={`yl${i}`} className="cam-mesh-label" style={{ left: `${mesh.nodes[i][0].x * 100}%`, top: `${mesh.nodes[i][0].y * 100}%`, color: X_COLOR }}>
-                  Y {Y} m
+                  {tr("Y")} {Y} {tr("m")}
                 </span>
               ))}
               {mesh.xs.map((X, j) => (
                 <span key={`xl${j}`} className="cam-mesh-label cam-mesh-label--below" style={{ left: `${mesh.nodes[0][j].x * 100}%`, top: `${mesh.nodes[0][j].y * 100}%`, color: Y_COLOR }}>
-                  X {X} m
+                  {tr("X")} {X} {tr("m")}
                 </span>
               ))}
               {mesh.nodes.flatMap((row, i) =>
-                row.map((p, j) => dot(`n${i}-${j}`, p, '#facc15', { kind: 'node', i, j }, `Floor point X ${mesh.xs[j]} m, Y ${mesh.ys[i]} m`)),
+                row.map((p, j) => dot(`n${i}-${j}`, p, '#facc15', { kind: 'node', i, j }, tr("Floor point X {0} m, Y {1} m", mesh.xs[j], mesh.ys[i]))),
               )}
               {mesh.poles.flatMap((pole, k) => [
-                dot(`p${k}`, pole.base, Z_COLOR, { kind: 'pole', k, m: -1 }, `Z pole ${k + 1}: floor (drag to move the whole pole)`),
+                dot(`p${k}`, pole.base, Z_COLOR, { kind: 'pole', k, m: -1 }, tr("Z pole {0}: floor (drag to move the whole pole)", k + 1)),
                 ...pole.marks.map((q, n) =>
-                  dot(`p${k}-${n}`, q, Z_COLOR, { kind: 'pole', k, m: n }, `Z pole ${k + 1}: ${n + 1} m above the floor`, { small: true, hollow: true }),
+                  dot(`p${k}-${n}`, q, Z_COLOR, { kind: 'pole', k, m: n }, tr("Z pole {0}: {1} m above the floor", k + 1, n + 1), { small: true, hollow: true }),
                 ),
               ])}
             </>
@@ -956,7 +953,7 @@ export function AreasEditor({
               const target = n - 1
               const color = target < 0 ? '#facc15' : '#ffffff'
               return poly.map((p, idx) =>
-                dot(`v${n}-${idx}`, p, color, { kind: 'vertex', target, idx }, `${target < 0 ? 'Seen floor' : `Blind spot ${target + 1}`}: drag to move, right-click to remove`, {
+                dot(`v${n}-${idx}`, p, color, { kind: 'vertex', target, idx }, tr("{0}: drag to move, right-click to remove", target < 0 ? tr('Seen floor') : tr("Blind spot {0}", target + 1)), {
                   small: target !== draft.target,
                   hollow: target >= 0,
                   onContextMenu: (e) => removeVertex(e, target, idx),
@@ -973,14 +970,14 @@ export function AreasEditor({
               <span className="cam-areas-chip" style={{ background: REGION_COLORS[r.kind] }} />
               <strong>{r.name}</strong>
               <span className="cam-area-kind">{r.kind}</span>
-              <span className="cam-area-kind">{r.kind === 'Traffic' ? 'Passed By (outside the shop)' : 'In (inside the shop)'}</span>
-              {(r.hidden?.length ?? 0) > 0 && <span className="cam-area-kind">{r.hidden!.length} blind spot(s)</span>}
+              <span className="cam-area-kind">{r.kind === 'Traffic' ? tr('Passed By (outside the shop)') : tr('In (inside the shop)')}</span>
+              {(r.hidden?.length ?? 0) > 0 && <span className="cam-area-kind">{r.hidden!.length} {tr("blind spot(s)")}</span>}
               <span className="cam-area-actions">
                 <button type="button" className="cam-toggle" onClick={() => startArea(r)}>
-                  Edit
+                  {tr("Edit")}
                 </button>
                 <button type="button" className="cam-toggle" disabled={saving} onClick={() => deleteArea(r)}>
-                  Delete
+                  {tr("Delete")}
                 </button>
               </span>
             </li>
@@ -990,8 +987,8 @@ export function AreasEditor({
       {mode === 'view' && saved.regions.length === 0 && (
         <p className="cam-count-note">
           {saved.inside_only
-            ? 'Inside only, no areas: everyone this camera sees is In (Purchasing). Add a Counter area if this camera sees the counter.'
-            : 'No areas yet, so this camera is not counting. Add the Counter, Purchasing (shop floor / Point of Purchase displays) and Traffic (walkway outside the shop) areas this camera sees.'}
+            ? tr('Inside only, no areas: everyone this camera sees is In (Purchasing). Add a Counter area if this camera sees the counter.')
+            : tr('No areas yet, so this camera is not counting. Add the Counter, Purchasing (shop floor / Point of Purchase displays) and Traffic (walkway outside the shop) areas this camera sees.')}
         </p>
       )}
 

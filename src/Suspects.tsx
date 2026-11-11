@@ -6,6 +6,7 @@ import StaffReview from './StaffReview'
 import StaffTrack from './StaffTrack'
 import { dayRange, dayWords, fmtDayLong } from './suspectDay'
 import './Suspects.css'
+import { tr, timeLocale } from './i18n'
 
 // Suspicious same person (Camera page, below the cameras).
 // The edge box reports pairs of track_ids that look like ONE person (face,
@@ -105,7 +106,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const fmtTime = (iso: string | null) => {
   if (!iso) return '—'
   const d = new Date(iso)
-  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
+  return d.toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })
 }
 const todayKey = () => {
   const d = new Date()
@@ -134,8 +135,8 @@ function SuspectDayFilter({ day, onChange }: { day: string; onChange: (day: stri
   }
   return (
     <div className="ev-datefilter sp-datefilter">
-      <span className="ev-datefilter-label">Date</span>
-      <button type="button" className="ev-datefilter-button" onClick={open} aria-label={`Date: ${label}. Change date`}>
+      <span className="ev-datefilter-label">{tr("Date")}</span>
+      <button type="button" className="ev-datefilter-button" onClick={open} aria-label={tr("Date: {0}. Change date", label)}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="5" width="18" height="16" rx="2" />
           <path d="M3 10h18M8 3v4M16 3v4" />
@@ -161,7 +162,7 @@ function SuspectDayFilter({ day, onChange }: { day: string; onChange: (day: stri
       />
       {day !== todayKey() && (
         <button type="button" className="ds-datefilter-clear" onClick={() => onChange(null)}>
-          Today
+          {tr("Today")}
         </button>
       )}
     </div>
@@ -188,17 +189,17 @@ const swapped = (r: SuspectRow): SuspectRow => ({
   dup_visit: r.visit_keep,
 })
 const person = (v: VisitInfo) =>
-  v ? `${v.visit_type} · ${v.est_gender}${v.est_age ? ` · ${v.est_age}` : ''}` : '—'
+  v ? `${tr(v.visit_type)} · ${tr(v.est_gender ?? '')}${v.est_age ? ` · ${v.est_age}` : ''}` : '—'
 
 // Photo of a track_id; opens full size in a new tab. "No photo" until the edge box sends one
 // (or after the photos are deleted: 7 days).
 function Photo({ url, label }: { url: string | null | undefined; label: string }) {
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [url])
-  if (!url || broken) return <div className="sp-photo sp-photo--none">No photo</div>
+  if (!url || broken) return <div className="sp-photo sp-photo--none">{tr("No photo")}</div>
   return (
-    <a className="sp-photo" href={url} target="_blank" rel="noreferrer" title={`Open the photo of ${label}`}>
-      <img src={url} alt={`Photo of ${label}`} loading="lazy" onError={() => setBroken(true)} />
+    <a className="sp-photo" href={url} target="_blank" rel="noreferrer" title={tr("Open the photo of {0}", label)}>
+      <img src={url} alt={tr("Photo of {0}", label)} loading="lazy" onError={() => setBroken(true)} />
     </a>
   )
 }
@@ -376,7 +377,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
   // Leave as Guest / Is Staff for the first track_id of a card; the card then moves to that tab
   const decide = async (g: Group, type: 'Guest' | 'Staff', staffId?: string) => {
     if (type === 'Staff' && !staffId) {
-      setMessage('Choose the staff first.')
+      setMessage(tr('Choose the staff first.'))
       return
     }
     // A staff card can hold several of that staff's visits: say so before turning them all into guests
@@ -384,7 +385,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
       type === 'Guest' &&
       g.keep?.visit_type === 'Staff' &&
       g.keepVisits.length > 1 &&
-      !window.confirm(`${g.track} has ${g.keepVisits.length} visits in this card. Make all ${g.keepVisits.length} guests?`)
+      !window.confirm(tr("{0} has {1} visits in this card. Make all {2} guests?", g.track, g.keepVisits.length, g.keepVisits.length))
     )
       return
     setBusy(true)
@@ -395,13 +396,13 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
       p_staff: type === 'Staff' ? staffId : null,
     })
     if (error) {
-      setMessage(`Could not save: ${error.message}`)
+      setMessage(tr("Could not save: {0}", error.message))
     } else {
       const staff = staffList.find((st) => st.staff_id === staffId)
       setMessage(
         type === 'Staff'
-          ? `${g.track} is staff ${staff ? `${staff.staff_no} – ${staff.full_name}` : (data as string)}: moved to the Staff tab. Now decide its later track_ids.`
-          : `${g.track} is a guest: moved to the Guest tab. Now decide its later track_ids.`,
+          ? tr("{0} is staff {1}: moved to the Staff tab. Now decide its later track_ids.", g.track, staff ? `${staff.staff_no} – ${staff.full_name}` : (data as string))
+          : tr("{0} is a guest: moved to the Guest tab. Now decide its later track_ids.", g.track),
       )
       setPicking(null)
       setTab(type)
@@ -418,12 +419,12 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
     for (const id of ids) {
       const { error } = await supabase.rpc('merge_suspect_match', { p_id: id })
       if (error && !/already/i.test(error.message)) {
-        setMessage(`Merged ${done}; stopped: ${error.message}`)
+        setMessage(tr("Merged {0}; stopped: {1}", done, error.message))
         break
       }
       done++
     }
-    if (done === ids.length) setMessage(`Merged ${done} pair${done === 1 ? '' : 's'}: each now counts as its first track_id.`)
+    if (done === ids.length) setMessage(tr(done === 1 ? 'Merged {0} pair: each now counts as its first track_id.' : 'Merged {0} pairs: each now counts as its first track_id.', done))
     setBusy(false)
     load()
   }
@@ -437,7 +438,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
           .upsert({ staff_id: st.staff_id, duty_date: todayKey(), branch_id: branchId }, { onConflict: 'staff_id,duty_date' })
       : await supabase.from('staff_duty').delete().eq('staff_id', st.staff_id).eq('duty_date', todayKey())
     if (error) {
-      setMessage(`Could not save on duty: ${error.message}`)
+      setMessage(tr("Could not save on duty: {0}", error.message))
     } else {
       setOnDuty((prev) => {
         const next = new Set(prev)
@@ -446,7 +447,9 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
         return next
       })
       setMessage(
-        `${st.staff_no} – ${st.full_name} is ${on ? '' : 'not '}on duty today. The edge box uses this within 2 minutes.`,
+        on
+          ? tr("{0} – {1} is on duty today. The edge box uses this within 2 minutes.", st.staff_no, st.full_name)
+          : tr("{0} – {1} is not on duty today. The edge box uses this within 2 minutes.", st.staff_no, st.full_name),
       )
     }
     setBusy(false)
@@ -456,7 +459,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
   const assignStaff = async (r: SuspectRow, staffId: string) => {
     const st = staffList.find((x) => x.staff_id === staffId)
     if (!st) {
-      setMessage('Choose the staff first.')
+      setMessage(tr('Choose the staff first.'))
       return
     }
     setBusy(true)
@@ -469,7 +472,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
     })
     setMessage(
       error
-        ? `Could not save: ${error.message}`
+        ? tr("Could not save: {0}", error.message)
         : `${track} is staff ${st.staff_no} – ${st.full_name}: it now has the staff's track_id ${st.staff_no}.`,
     )
     if (!error) setPicking(null)
@@ -494,16 +497,16 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
     picking?.track === key && (
       <span className="sp-staff-pick">
         <select
-          aria-label={`Staff for ${label}`}
+          aria-label={tr("Staff for {0}", label)}
           value={picking.staffId}
           onChange={(e) => setPicking({ track: key, staffId: e.target.value })}
         >
           <option value="">
             {staffError
-              ? `Could not load staff: ${staffError}`
+              ? tr("Could not load staff: {0}", staffError)
               : staffList.length === 0
-                ? 'No staff in this branch'
-                : 'Choose the staff…'}
+                ? tr('No staff in this branch')
+                : tr('Choose the staff…')}
           </option>
           {staffList.map((st) => (
             <option key={st.staff_id} value={st.staff_id}>
@@ -512,10 +515,10 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
           ))}
         </select>
         <button type="button" className="cam-add" disabled={busy || !picking.staffId} onClick={() => onSave(picking.staffId)}>
-          Save as staff
+          {tr("Save as staff")}
         </button>
         <button type="button" className="cam-toggle" disabled={busy} onClick={() => setPicking(null)}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </span>
     )
@@ -528,7 +531,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
         disabled={busy || Boolean(dutyError)}
         onChange={(e) => toggleDuty(st, e.target.checked)}
       />
-      On duty today
+      {tr("On duty today")}
     </label>
   )
 
@@ -540,7 +543,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
       .eq('suspect_match_id', r.suspect_match_id)
     setMessage(
       error
-        ? `Could not save: ${error.message}`
+        ? tr("Could not save: {0}", error.message)
         : `${r.dup?.track_id ?? r.track_dup} is another person: it is now its own first track_id.`,
     )
     setBusy(false)
@@ -549,64 +552,55 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
 
   const mergeSure = () => {
     if (!sureIds.length) return
-    if (!window.confirm(`Merge the ${sureIds.length} pair(s) at least ${SURE_SCORE}% alike? Check the photos first.`)) return
+    if (!window.confirm(tr("Merge the {0} pair(s) at least {1}% alike? Check the photos first.", sureIds.length, SURE_SCORE))) return
     merge(sureIds) // groups and their rows are already earliest first
   }
 
   return (
     <section className="ds-panel">
-      <h2>Suspicious same person</h2>
+      <h2>{tr("Suspicious same person")}</h2>
       <p className="cam-count-note">
-        One card per first track_id, earliest first. Below it: later track_ids that may be the same person, judged by
-        their looks only: attire colour, face, whole body, and the texture of the head, chest and legs. Compare the
-        photos. <b>Merge</b> gives the later track_id the first one, so the Dashboard counts
-        that person once. <b>Not same</b> makes it its own first track_id. First decide the first track_id:{' '}
-        <b>Leave as Guest</b> or <b>Is Staff</b> (pick the staff); the card moves to that tab, then decide its later
-        track_ids.
+        {tr("One card per first track_id, earliest first. Below it: later track_ids that may be the same person, judged by their looks only: attire colour, face, whole body, and the texture of the head, chest and legs. Compare the photos.")} <b>{tr("Merge")}</b> {tr("gives the later track_id the first one, so the Dashboard counts that person once.")} <b>{tr("Not same")}</b> {tr("makes it its own first track_id. First decide the first track_id:")}{' '}
+        <b>{tr("Leave as Guest")}</b> {tr("or")} <b>{tr("Is Staff")}</b> {tr("(pick the staff); the card moves to that tab, then decide its later track_ids.")}
       </p>
       <SuspectDayFilter day={day} onChange={setPickedDay} />
       <div className="tabs">
         {VISIT_TABS.map((t) => (
           <button key={t} type="button" className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
-            {t}
+            {tr(t)}
           </button>
         ))}
       </div>
       <>
       {tab === 'Guest' ? (
         <p className="cam-count-note">
-          Guest: a first track_id only collects track_ids first seen within 10 minutes of it; a later one becomes a new
-          first track_id. People whose top or pants are clearly another colour, or whose shirt or pants pattern is
-          clearly different, are never paired.
+          {tr("Guest: a first track_id only collects track_ids first seen within 10 minutes of it; a later one becomes a new first track_id. People whose top or pants are clearly another colour, or whose shirt or pants pattern is clearly different, are never paired.")}
         </p>
       ) : tab === 'Staff' ? (
         <p className="cam-count-note">
-          Staff: every staff of this branch is listed first, with the staff no. as the first track_id. Tick{' '}
-          <b>On duty today</b> for the staff working today: the edge box then only recognises them (nobody ticked:
-          every staff of the branch). A person recognised as a staff (by body, from any angle) has the staff no. as
-          the first track_id. Another track_id that may be the same staff is merged at once when it is at least 70%
-          alike (see Merged); lower ones wait here. <b>Merge</b> gives it the staff no.
-          {dutyError && <span className="ds-error"> On duty cannot be saved yet: {dutyError} (run staff_duty.sql)</span>}
+          {tr("Staff: every staff of this branch is listed first, with the staff no. as the first track_id. Tick")}{' '}
+          <b>{tr("On duty today")}</b> {tr("for the staff working today: the edge box then only recognises them (nobody ticked: every staff of the branch). A person recognised as a staff (by body, from any angle) has the staff no. as the first track_id. Another track_id that may be the same staff is merged at once when it is at least 70% alike (see Merged); lower ones wait here.")} <b>{tr("Merge")}</b> {tr("gives it the staff no.")}
+          {dutyError && <span className="ds-error"> {tr("On duty cannot be saved yet:")} {dutyError} {tr("(run staff_duty.sql)")}</span>}
         </p>
       ) : (
-        <p className="cam-count-note">Member: pairs where one of the two people was recognised as a member.</p>
+        <p className="cam-count-note">{tr("Member: pairs where one of the two people was recognised as a member.")}</p>
       )}
       <div className="cam-toolbar">
         <label className="cam-filter">
-          Show
+          {tr("Show")}
           <select value={status} onChange={(e) => setStatus(e.target.value as Status)}>
-            <option value="Open">Open</option>
-            <option value="Merged">Merged</option>
-            <option value="Not same">Not same</option>
+            <option value="Open">{tr("Open")}</option>
+            <option value="Merged">{tr("Merged")}</option>
+            <option value="Not same">{tr("Not same")}</option>
           </select>
         </label>
         {status === 'Open' && (
           <div className="cam-toolbar-actions">
             <span className="sp-total">
-              {groups.length} first track_id{groups.length === 1 ? '' : 's'} · {tabRows.length} pair{tabRows.length === 1 ? '' : 's'}
+              {tr(groups.length === 1 ? '{0} first track_id' : '{0} first track_ids', groups.length)} · {tr(tabRows.length === 1 ? '{0} pair' : '{0} pairs', tabRows.length)}
             </span>
             <button type="button" className="cam-add" disabled={busy || sureIds.length === 0} onClick={mergeSure}>
-              Merge all sure ≥{SURE_SCORE}% ({sureIds.length})
+              {tr("Merge all sure ≥")}{SURE_SCORE}% ({sureIds.length})
             </button>
           </div>
         )}
@@ -626,12 +620,12 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
       )}
 
       {!loaded ? (
-        <p className="ds-empty">Loading…</p>
+        <p className="ds-empty">{tr("Loading…")}</p>
       ) : error ? (
-        <p className="ds-error">Failed to load: {error}</p>
+        <p className="ds-error">{tr("Failed to load:")} {error}</p>
       ) : items.length === 0 ? (
         <p className="ds-empty">
-          {status === 'Open' ? `No suspicious same person ${when}.` : `No ${status.toLowerCase()} pairs ${when}.`}
+          {status === 'Open' ? tr("No suspicious same person {0}.", when) : tr("No {0} pairs {1}.", tr(status).toLowerCase(), when)}
         </p>
       ) : (
         <div className="sp-list">
@@ -640,16 +634,16 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
               st && (
                 <article key={`staff-${st.staff_id}`} className="sp-card">
                   <header className="sp-first">
-                    <div className="sp-photo sp-photo--none">Staff</div>
+                    <div className="sp-photo sp-photo--none">{tr("Staff")}</div>
                     <div className="sp-info">
-                      <span className="sp-label">First track_id (staff)</span>
+                      <span className="sp-label">{tr("First track_id (staff)")}</span>
                       <strong className="sp-track">{st.staff_no}</strong>
                       <span>{st.full_name}</span>
                       {dutyTick(st)}
                       <span className="sp-muted">
                         {status === 'Open'
-                          ? `No suspicious same person for this staff ${when}.`
-                          : `No ${status.toLowerCase()} pairs for this staff ${when}.`}
+                          ? tr("No suspicious same person for this staff {0}.", when)
+                          : tr("No {0} pairs for this staff {1}.", tr(status).toLowerCase(), when)}
                       </span>
                     </div>
                   </header>
@@ -660,23 +654,23 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
               <header className="sp-first">
                 <Photo url={g.keep?.photo_url} label={g.track} />
                 <div className="sp-info">
-                  <span className="sp-label">First track_id (kept)</span>
+                  <span className="sp-label">{tr("First track_id (kept)")}</span>
                   <strong className="sp-track">{g.track}</strong>
                   {st && <span>{st.full_name}</span>}
                   {st && dutyTick(st)}
                   <span>
-                    {g.camera} · first seen {fmtTime(g.seen)}
+                    {g.camera} {tr("· first seen")} {fmtTime(g.seen)}
                   </span>
                   <span className="sp-muted">{person(g.keep)}</span>
                   {decided(g) ? (
                     <span className="sp-decided">
-                      Decided: {g.keep?.visit_type === 'Staff' ? 'Staff' : 'Guest'}
+                      {tr("Decided:")} {g.keep?.visit_type === 'Staff' ? tr('Staff') : tr('Guest')}
                       {g.keep?.visit_type === 'Staff' && g.keep.staff
                         ? ` · ${g.keep.staff.staff_no} – ${g.keep.staff.full_name}`
                         : ''}
                     </span>
                   ) : (
-                    status === 'Open' && <span className="sp-undecided">Decide this first track_id first: Guest or Staff?</span>
+                    status === 'Open' && <span className="sp-undecided">{tr("Decide this first track_id first: Guest or Staff?")}</span>
                   )}
                   {status === 'Open' && (
                     <span className="sp-actions">
@@ -686,7 +680,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
                         disabled={busy}
                         onClick={() => decide(g, 'Guest')}
                       >
-                        Leave as Guest
+                        {tr("Leave as Guest")}
                       </button>
                       <button
                         type="button"
@@ -694,7 +688,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
                         disabled={busy}
                         onClick={() => setPicking(picking?.track === g.track ? null : { track: g.track, staffId: '' })}
                       >
-                        Is Staff
+                        {tr("Is Staff")}
                       </button>
                     </span>
                   )}
@@ -706,11 +700,11 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
                       disabled={busy || !decided(g)}
                       title={decided(g) ? undefined : 'Decide the first track_id (Guest or Staff) first'}
                       onClick={() => {
-                        if (window.confirm(`Merge all ${g.rows.length} track_ids of this card into ${g.track}?`))
+                        if (window.confirm(tr("Merge all {0} track_ids of this card into {1}?", g.rows.length, g.track)))
                           merge(g.rows.map((r) => r.suspect_match_id))
                       }}
                     >
-                      Merge all {g.rows.length} here
+                      {tr("Merge all")} {g.rows.length} {tr("here")}
                     </button>
                   )}
                 </div>
@@ -723,18 +717,18 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
                     <li key={r.suspect_match_id} className="sp-dup">
                       <Photo url={r.dup?.photo_url} label={track} />
                       <div className="sp-info">
-                        <span className="sp-label">May be the same person</span>
+                        <span className="sp-label">{tr("May be the same person")}</span>
                         <strong className="sp-track">{track}</strong>
                         <span>
-                          {r.cam_dup?.camera_name ?? '—'} · first seen {fmtTime(r.seen_dup)}
+                          {r.cam_dup?.camera_name ?? '—'} {tr("· first seen")} {fmtTime(r.seen_dup)}
                         </span>
                         <span className="sp-muted">{person(r.dup)}</span>
                         <span className="sp-why">
                           <Badge text={r.kind} />{' '}
                           <span className={`sp-score ${Number(r.score) >= SURE_SCORE ? 'sp-score--sure' : ''}`}>
-                            {Number(r.score).toFixed(0)}% alike
+                            {Number(r.score).toFixed(0)}{tr("% alike")}
                           </span>
-                          {r.floor_apart !== null && <> · {Number(r.floor_apart).toFixed(1)} m apart</>}
+                          {r.floor_apart !== null && <> · {Number(r.floor_apart).toFixed(1)} {tr("m apart")}</>}
                         </span>
                         {r.reason && <span className="sp-muted sp-reason">{r.reason}</span>}
                         {r.status === 'Open' ? (
@@ -746,7 +740,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
                               title={decided(g) ? undefined : 'Decide the first track_id (Guest or Staff) first'}
                               onClick={() => merge([r.suspect_match_id])}
                             >
-                              Merge
+                              {tr("Merge")}
                             </button>
                             <button
                               type="button"
@@ -755,7 +749,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
                               title={decided(g) ? undefined : 'Decide the first track_id (Guest or Staff) first'}
                               onClick={() => notSame(r)}
                             >
-                              Not same
+                              {tr("Not same")}
                             </button>
                             <button
                               type="button"
@@ -769,7 +763,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
                                 )
                               }
                             >
-                              Is Staff
+                              {tr("Is Staff")}
                             </button>
                           </span>
                         ) : (

@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase'
 import { Badge } from './Datatable'
 import { TABLES } from './Usetable'
 import { dayRange, dayWords } from './suspectDay'
+import { tr, timeLocale } from './i18n'
 
 // Camera page → Suspicious same person.
 //   Staff tab → "Recognised as staff today": EVERY visit the edge box (or an admin) made a
@@ -39,7 +40,7 @@ type StaffVisit = {
 
 const REFRESH_MS = 30_000
 const fmtTime = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }) : '—'
+  iso ? new Date(iso).toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }) : '—'
 
 const COLUMNS =
   'visit_id, track_id, edge_track_id, est_gender, est_age, photo_url, type_confirmed_at, staff_id, staff(staff_no, full_name), ' +
@@ -48,10 +49,10 @@ const COLUMNS =
 function Photo({ url, label }: { url: string | null; label: string }) {
   const [broken, setBroken] = useState(false)
   useEffect(() => setBroken(false), [url])
-  if (!url || broken) return <div className="sp-photo sp-photo--none">No photo</div>
+  if (!url || broken) return <div className="sp-photo sp-photo--none">{tr("No photo")}</div>
   return (
-    <a className="sp-photo" href={url} target="_blank" rel="noreferrer" title={`Open the photo of ${label}`}>
-      <img src={url} alt={`Photo of ${label}`} loading="lazy" onError={() => setBroken(true)} />
+    <a className="sp-photo" href={url} target="_blank" rel="noreferrer" title={tr("Open the photo of {0}", label)}>
+      <img src={url} alt={tr("Photo of {0}", label)} loading="lazy" onError={() => setBroken(true)} />
     </a>
   )
 }
@@ -130,7 +131,7 @@ export default function StaffReview({
 
   const decide = async (v: StaffVisit, type: 'Guest' | 'Staff', staffId?: string | null) => {
     if (type === 'Staff' && !staffId) {
-      setMessage('Choose the staff first.')
+      setMessage(tr('Choose the staff first.'))
       return
     }
     setBusy(true)
@@ -140,13 +141,13 @@ export default function StaffReview({
       p_type: type,
       p_staff: type === 'Staff' ? staffId : null,
     })
-    if (error) setMessage(`Could not save: ${error.message}`)
+    if (error) setMessage(tr("Could not save: {0}", error.message))
     else {
       const st = staffList.find((s) => s.staff_id === staffId)
       setMessage(
         type === 'Guest'
-          ? `${v.track_id} is not a staff: it is Guest ${data as string} now (Guest tab); its staff recognition records are deleted. The edge box stops treating this person as a staff within a minute.`
-          : `${v.edge_track_id ?? v.track_id} is staff ${st ? `${st.staff_no} – ${st.full_name}` : (data as string)}.`,
+          ? tr("{0} is not a staff: it is Guest {1} now (Guest tab); its staff recognition records are deleted. The edge box stops treating this person as a staff within a minute.", v.track_id, data as string)
+          : tr("{0} is staff {1}.", v.edge_track_id ?? v.track_id, st ? `${st.staff_no} – ${st.full_name}` : (data as string)),
       )
       setPicking(null)
     }
@@ -159,11 +160,11 @@ export default function StaffReview({
     picking?.visit === v.visit_id && (
       <span className="sp-staff-pick">
         <select
-          aria-label={`Staff for ${v.track_id}`}
+          aria-label={tr("Staff for {0}", v.track_id)}
           value={picking.staffId}
           onChange={(e) => setPicking({ visit: v.visit_id, staffId: e.target.value })}
         >
-          <option value="">{staffList.length ? 'Choose the staff…' : 'No staff in this branch'}</option>
+          <option value="">{staffList.length ? tr('Choose the staff…') : tr('No staff in this branch')}</option>
           {staffList.map((st) => (
             <option key={st.staff_id} value={st.staff_id}>
               {st.staff_no} – {st.full_name}
@@ -174,7 +175,7 @@ export default function StaffReview({
           {label}
         </button>
         <button type="button" className="cam-toggle" disabled={busy} onClick={() => setPicking(null)}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </span>
     )
@@ -185,13 +186,13 @@ export default function StaffReview({
   return (
     <div className="sr">
       <div className="sr-head">
-        <h3>{mode === 'staff' ? `Recognised as staff ${when}` : `Changed from Staff to Guest ${when}`}</h3>
+        <h3>{mode === 'staff' ? tr("Recognised as staff {0}", when) : tr("Changed from Staff to Guest {0}", when)}</h3>
         {mode === 'staff' && (
           <label className="cam-filter">
-            Show
+            {tr("Show")}
             <select value={show} onChange={(e) => setShow(e.target.value as 'check' | 'all')}>
-              <option value="check">To check ({toCheck})</option>
-              <option value="all">All ({visits.length})</option>
+              <option value="check">{tr("To check (")}{toCheck})</option>
+              <option value="all">{tr("All (")}{visits.length})</option>
             </select>
           </label>
         )}
@@ -199,30 +200,27 @@ export default function StaffReview({
       <p className="cam-count-note">
         {mode === 'staff' ? (
           <>
-            Every visit recognised as a staff {when}, newest first: check each one by its photo. <b>Correct</b> if it
-            is that staff, <b>Change staff</b> if it is another staff, <b>Leave as Guest</b> if it is a customer (it
-            gets a track_id of its own, its events count as a guest, its wrong recognition records are deleted, it
-            moves to the Guest tab, and the edge box never makes this person a staff again today).
+            {tr("Every visit recognised as a staff")} {when}{tr(", newest first: check each one by its photo.")} <b>{tr("Correct")}</b> {tr("if it is that staff,")} <b>{tr("Change staff")}</b> {tr("if it is another staff,")} <b>{tr("Leave as Guest")}</b> {tr("if it is a customer (it gets a track_id of its own, its events count as a guest, its wrong recognition records are deleted, it moves to the Guest tab, and the edge box never makes this person a staff again today).")}
           </>
         ) : (
-          <>Visits an admin changed from Staff to Guest {when}. <b>Is Staff</b> undoes a mistake.</>
+          <>{tr("Visits an admin changed from Staff to Guest")} {when}. <b>{tr("Is Staff")}</b> {tr("undoes a mistake.")}</>
         )}
       </p>
       {message && <p className="cam-count-note">{message}</p>}
       {!loaded ? (
-        <p className="ds-empty">Loading…</p>
+        <p className="ds-empty">{tr("Loading…")}</p>
       ) : error ? (
         <p className="ds-error">
-          Failed to load: {error}
-          {/edge_track_id|method/.test(error) && ' (run supabase/staff_review.sql)'}
+          {tr("Failed to load:")} {error}
+          {/edge_track_id|method/.test(error) && tr(' (run supabase/staff_review.sql)')}
         </p>
       ) : shown.length === 0 ? (
         <p className="ds-empty">
           {mode === 'staff'
             ? show === 'check'
-              ? `Nothing to check: every staff visit ${when} is checked.`
-              : `No staff visits ${when}.`
-            : `None ${when}.`}
+              ? tr("Nothing to check: every staff visit {0} is checked.", when)
+              : tr("No staff visits {0}.", when)
+            : tr("None {0}.", when)}
         </p>
       ) : (
         <ul className="sp-dups sr-list">
@@ -235,32 +233,32 @@ export default function StaffReview({
                 <div className="sp-info">
                   <strong className="sp-track">{v.track_id}</strong>
                   <span>
-                    {v.staff ? `${v.staff.staff_no} – ${v.staff.full_name}` : mode === 'staff' ? 'Staff without a name' : 'Guest'}
-                    {v.edge_track_id && v.edge_track_id !== v.track_id && <span className="sp-muted"> · was {v.edge_track_id}</span>}
+                    {v.staff ? `${v.staff.staff_no} – ${v.staff.full_name}` : mode === 'staff' ? tr('Staff without a name') : tr('Guest')}
+                    {v.edge_track_id && v.edge_track_id !== v.track_id && <span className="sp-muted"> {tr("· was")} {v.edge_track_id}</span>}
                   </span>
                   <span>
-                    {first?.camera?.camera_name ?? '—'} · first seen {fmtTime(first?.event_time)}
+                    {first?.camera?.camera_name ?? '—'} {tr("· first seen")} {fmtTime(first?.event_time)}
                   </span>
                   <span className="sp-muted">
-                    {v.est_gender}
+                    {tr(v.est_gender ?? '')}
                     {v.est_age ? ` · ${v.est_age}` : ''}
                   </span>
                   <span className="sp-why">
                     {rec ? (
                       <>
-                        <Badge text={rec.method ?? 'Body'} /> {rec.result} · {Number(rec.match_score).toFixed(0)}% · {fmtTime(rec.event_time)}
+                        <Badge text={rec.method ?? 'Body'} /> {tr(rec.result)} · {Number(rec.match_score).toFixed(0)}% · {fmtTime(rec.event_time)}
                       </>
                     ) : (
                       <Badge text="Admin" />
                     )}
-                    {v.type_confirmed_at && <span className="sp-decided"> · Checked {fmtTime(v.type_confirmed_at)}</span>}
+                    {v.type_confirmed_at && <span className="sp-decided"> {tr("· Checked")} {fmtTime(v.type_confirmed_at)}</span>}
                   </span>
                   <span className="sp-actions">
                     {mode === 'staff' ? (
                       <>
                         {v.staff_id && (
                           <button type="button" className="cam-add" disabled={busy} onClick={() => decide(v, 'Staff', v.staff_id)}>
-                            Correct
+                            {tr("Correct")}
                           </button>
                         )}
                         <button
@@ -269,10 +267,10 @@ export default function StaffReview({
                           disabled={busy}
                           onClick={() => setPicking(picking?.visit === v.visit_id ? null : { visit: v.visit_id, staffId: '' })}
                         >
-                          {v.staff_id ? 'Change staff' : 'Give staff name'}
+                          {v.staff_id ? tr('Change staff') : tr('Give staff name')}
                         </button>
                         <button type="button" className="cam-toggle" disabled={busy} onClick={() => decide(v, 'Guest')}>
-                          Leave as Guest
+                          {tr("Leave as Guest")}
                         </button>
                       </>
                     ) : (
@@ -282,11 +280,11 @@ export default function StaffReview({
                         disabled={busy}
                         onClick={() => setPicking(picking?.visit === v.visit_id ? null : { visit: v.visit_id, staffId: '' })}
                       >
-                        Is Staff
+                        {tr("Is Staff")}
                       </button>
                     )}
                   </span>
-                  {pick(v, 'Save as staff')}
+                  {pick(v, tr('Save as staff'))}
                 </div>
               </li>
             )

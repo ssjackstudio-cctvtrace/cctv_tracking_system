@@ -1,4 +1,5 @@
 import type { Branch } from './types'
+import { tr, dateLocale } from './i18n'
 
 type Props = {
   branch: Branch
@@ -10,7 +11,7 @@ type Props = {
 // DD Month YYYY, e.g. 05 March 2026
 const formatDate = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
+    ? new Date(iso).toLocaleDateString(dateLocale(), { day: '2-digit', month: 'long', year: 'numeric' })
     : '—'
 
 function EditIcon() {
@@ -35,8 +36,8 @@ function TrashIcon() {
 
 export default function BranchCard({ branch, busy, onManage, onDelete }: Props) {
   const rows: { label: string; value: string }[] = [
-    { label: 'Address', value: branch.formatted_address },
-    { label: 'Created', value: formatDate(branch.created_at) },
+    { label: tr('Address'), value: branch.formatted_address },
+    { label: tr('Created'), value: formatDate(branch.created_at) },
   ]
 
   return (
@@ -56,11 +57,11 @@ export default function BranchCard({ branch, busy, onManage, onDelete }: Props) 
       <div className="actions">
         <button className="bc-btn bc-btn-view" disabled={busy} onClick={() => onManage(branch.branch_id)}>
           <EditIcon />
-          View &amp; Edit
+          {tr("View & Edit")}
         </button>
         <button className="bc-btn bc-btn-delete" disabled={busy} onClick={() => onDelete(branch)}>
           <TrashIcon />
-          Delete
+          {tr("Delete")}
         </button>
       </div>
     </div>

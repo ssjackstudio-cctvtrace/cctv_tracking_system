@@ -4,6 +4,7 @@ import { TABLES } from './Usetable'
 import type { Member } from './types'
 import { BackButton, DetailList, StatusBadge, fmtDob, fmtLongDate, orDash } from './Peoplecards'
 import './Members.css'
+import { tr } from './i18n'
 
 // select member_no, full_name, phone_number, gender, dob, email, status, joined_at from member where member_id = <id>
 const COLUMNS = 'member_id, member_no, full_name, phone_number, gender, dob, email, consent_pdpa, status, joined_at'
@@ -35,12 +36,12 @@ export default function MemberDetailsPage({ memberId, onBack }: { memberId: stri
 
   return (
     <>
-      <BackButton label="Back to Member page" onClick={onBack} />
-      <h1>Member Details</h1>
+      <BackButton label={tr("Back to Member page")} onClick={onBack} />
+      <h1>{tr("Member Details")}</h1>
 
-      {loading && <p className="ds-empty">Loading…</p>}
-      {error && <p className="ds-error">Failed to load the member: {error}</p>}
-      {!loading && !error && !member && <p className="ds-empty">This member was not found.</p>}
+      {loading && <p className="ds-empty">{tr("Loading…")}</p>}
+      {error && <p className="ds-error">{tr("Failed to load the member:")} {error}</p>}
+      {!loading && !error && !member && <p className="ds-empty">{tr("This member was not found.")}</p>}
 
       {member && (
         <div className="mc pd-card">

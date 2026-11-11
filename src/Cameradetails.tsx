@@ -18,6 +18,7 @@ import { AreasEditor, drawPersonBox3d, drawSpace, spaceLines } from './Areasedit
 import { REGION_COLORS, floorOrAuto, readFloorAreas, type Calibration, type FloorAreas, type RegionKind } from './space3d'
 import { OPEN_MINUTES, closeMinutes } from './shopHours'
 import './Camera.css'
+import { getLang, tr, dateLocale, timeLocale } from './i18n'
 
 // How often the snapshot image and people counts refresh
 const SNAPSHOT_REFRESH_MS = 5_000
@@ -26,18 +27,18 @@ const COUNT_REFRESH_MS = 10_000
 // "01 October 2026"
 export const formatLongDate = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
+    ? new Date(iso).toLocaleDateString(dateLocale(), { day: '2-digit', month: 'long', year: 'numeric' })
     : '—'
 
 // "09 October 2026 04:54:07 PM"
 export const formatLongDateTime = (iso: string | null) =>
   iso
-    ? `${formatLongDate(iso)} ${new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}`
+    ? `${formatLongDate(iso)} ${new Date(iso).toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}`
     : '—'
 
 // Event time: "09 October 2026 04:54:07 PM" (DD Month YYYY hh:mm:ss AM/PM)
 const formatEventTime = (iso: string | null) =>
-  iso ? `${formatLongDate(iso)} ${new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}` : '—'
+  iso ? `${formatLongDate(iso)} ${new Date(iso).toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}` : '—'
 
 // How often the camera / edge box details refresh (status, last seen, heartbeat)
 const INFO_REFRESH_MS = 10_000
@@ -169,11 +170,11 @@ export function CameraScreen({
       {showSnapshot && (
         <img
           src={`${url}${url.includes('?') ? '&' : '?'}t=${tick}`}
-          alt={`Live capture from ${camera.camera_name}`}
+          alt={tr("Live capture from {0}", camera.camera_name)}
           onError={() => setFailed(true)}
         />
       )}
-      {!playing && !showSnapshot && <span>{useLive && liveState === 'connecting' ? 'Connecting…' : 'Cannot capture'}</span>}
+      {!playing && !showSnapshot && <span>{useLive && liveState === 'connecting' ? tr('Connecting…') : tr('Cannot capture')}</span>}
       {useLive && (
         <LiveVideo
           cameraId={camera.camera_id}
@@ -318,17 +319,19 @@ function usePeopleTimeline(cameraId: string, reloadKey = 0, day: string = todayK
 }
 
 // "10:00 AM"
-const fmtClock = (d: Date) => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+const fmtClock = (d: Date) => d.toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit', hour12: true })
 
-// Minutes after midnight → "10am", "12pm", "10:30pm"
+// Minutes after midnight → "10am", "12pm", "10:30pm" (中文 / Melayu: 24-hour "10:00", "22:30")
 const fmtHour = (m: number) =>
-  `${((Math.floor(m / 60) + 11) % 12) + 1}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''}${m < 12 * 60 ? 'am' : 'pm'}`
+  getLang() === 'en'
+    ? `${((Math.floor(m / 60) + 11) % 12) + 1}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''}${m < 12 * 60 ? 'am' : 'pm'}`
+    : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
 
 function PeopleTimeline({ cameraId, reloadKey, day }: { cameraId: string; reloadKey: number; day: string }) {
   const { slots, error } = usePeopleTimeline(cameraId, reloadKey, day)
   return (
     <CustomersLineChart
-      title={`Customers Passed By / Walk-in ${day === todayKey() ? 'today' : `on ${fmtDay(day)}`}`}
+      title={tr("Customers Passed By / Walk-in {0}", day === todayKey() ? tr('today') : tr('on {0}', fmtDay(day)))}
       day={day}
       slots={slots}
       error={error}
@@ -365,10 +368,10 @@ export function CustomersLineChart({
     <section className="cam-timeline">
       <h2>{title}</h2>
       <p className="cam-count-note">
-        Customers per 30 minutes, {fmtClock(new Date(new Date(dayDate).setHours(0, OPEN_MINUTES, 0, 0)))} –{' '}
+        {tr("Customers per 30 minutes,")} {fmtClock(new Date(new Date(dayDate).setHours(0, OPEN_MINUTES, 0, 0)))} –{' '}
         {fmtClock(new Date(new Date(dayDate).setHours(0, closeAt, 0, 0)))}
       </p>
-      {error && <p className="cam-error">Could not load the customers timeline: {error}</p>}
+      {error && <p className="cam-error">{tr("Could not load the customers timeline:")} {error}</p>}
       <ResponsiveContainer width="100%" height={280}>
         <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
           <CartesianGrid stroke="#e2e8f0" vertical={false} />
@@ -387,8 +390,8 @@ export function CustomersLineChart({
             contentStyle={{ borderRadius: 8, borderColor: '#e2e8f0' }}
           />
           <Legend verticalAlign="top" align="right" height={32} iconType="plainline" />
-          <Line type="monotone" dataKey="passedBy" name="Customers Passed By" stroke={PASSED_BY_COLOR} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
-          <Line type="monotone" dataKey="in" name="Customers Walk-in" stroke={IN_COLOR} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+          <Line type="monotone" dataKey="passedBy" name={tr("Customers Passed By")} stroke={PASSED_BY_COLOR} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+          <Line type="monotone" dataKey="in" name={tr("Customers Walk-in")} stroke={IN_COLOR} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
     </section>
@@ -573,7 +576,8 @@ function CameraCctvEvents({ cameraId, day, reloadKey }: { cameraId: string; day:
       rows={t.rows}
       loading={t.loading}
       error={t.error}
-      emptyMessage="No CCTV events from this camera on this day."
+      emptyMessage={tr("No CCTV events from this camera on this day.")}
+      align="center"
       rowKey={(r) => r.cctv_event_id}
       columns={[
         { header: 'Camera', render: (r) => r.camera?.camera_name ?? '—' },
@@ -585,11 +589,11 @@ function CameraCctvEvents({ cameraId, day, reloadKey }: { cameraId: string; day:
         { header: 'Position', render: (r) => r.visit?.staff?.position ?? '-' },
         { header: 'Member No.', render: (r) => r.visit?.member?.member_no ?? '-' },
         { header: 'Member Name', render: (r) => r.visit?.member?.full_name ?? '-' },
-        { header: 'Gender (est.)', render: (r) => r.visit?.est_gender ?? '—' },
+        { header: 'Gender (est.)', render: (r) => tr(r.visit?.est_gender ?? '—') },
         { header: 'Age (est.)', render: (r) => r.visit?.est_age ?? '—' },
         { header: 'Demographic score', render: (r) => fmt2(r.visit?.demographic_score) },
         { header: 'Direction', render: (r) => <Badge text={r.direction} /> },
-        { header: 'Track region', render: (r) => r.track_region ?? '—' },
+        { header: 'Track region', render: (r) => tr(r.track_region ?? '—') },
         { header: 'Confidence', render: (r) => `${fmt2(r.confidence)}%` },
         { header: 'Event time', render: (r) => formatEventTime(r.event_time) },
       ]}
@@ -616,14 +620,15 @@ function CameraRecognitionEvents({ cameraId, day, reloadKey }: { cameraId: strin
       rows={t.rows}
       loading={t.loading}
       error={t.error}
-      emptyMessage="No recognition events from this camera on this day."
+      emptyMessage={tr("No recognition events from this camera on this day.")}
+      align="center"
       rowKey={(r) => r.recognition_event_id}
       columns={[
         { header: 'Camera', render: (r) => r.camera?.camera_name ?? '—' },
         { header: 'Track ID', render: (r) => r.visit?.track_id ?? '—' },
         { header: 'Tapo model', render: (r) => r.camera?.tapo_model ?? '—' },
         { header: 'Visit type', render: (r) => (r.visit ? <Badge text={r.visit.visit_type} /> : '—') },
-        { header: 'Gender (est.)', render: (r) => r.visit?.est_gender ?? '—' },
+        { header: 'Gender (est.)', render: (r) => tr(r.visit?.est_gender ?? '—') },
         { header: 'Age (est.)', render: (r) => r.visit?.est_age ?? '—' },
         { header: 'Demographic score', render: (r) => fmt2(r.visit?.demographic_score) },
         { header: 'Member / Staff no.', render: (r) => matchedNo(r) },
@@ -651,8 +656,8 @@ function RecordDayFilter({ day, onChange }: { day: string; onChange: (day: strin
   }
   return (
     <div className="ev-datefilter">
-      <span className="ev-datefilter-label">Date</span>
-      <button type="button" className="ev-datefilter-button" onClick={open} aria-label={`Date: ${fmtDay(day)}. Change date`}>
+      <span className="ev-datefilter-label">{tr("Date")}</span>
+      <button type="button" className="ev-datefilter-button" onClick={open} aria-label={tr("Date: {0}. Change date", fmtDay(day))}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="5" width="18" height="16" rx="2" />
           <path d="M3 10h18M8 3v4M16 3v4" />
@@ -671,7 +676,7 @@ function RecordDayFilter({ day, onChange }: { day: string; onChange: (day: strin
       />
       {day !== todayKey() && (
         <button type="button" className="ds-datefilter-clear" onClick={() => onChange(todayKey())}>
-          Today
+          {tr("Today")}
         </button>
       )}
     </div>
@@ -741,14 +746,14 @@ function drawPerson(ctx: CanvasRenderingContext2D, box: LiveBox, rec: TrackRecor
     ? [
         box.track,
         // direction from where the person stands now: walkway = Passed By, shop area = In
-        `${v?.visit_type ?? 'Guest'} · ${box.kind === 'Traffic' ? 'Passed By' : box.kind === 'Purchasing' || box.kind === 'Counter' ? 'In' : rec?.direction ?? '—'}${box.region ? ` · ${box.region}` : ''}`,
-        `${gender ?? 'Unknown'} · Age ${fmtAge(age)}`,
+        `${tr(v?.visit_type ?? 'Guest')} · ${tr(box.kind === 'Traffic' ? 'Passed By' : box.kind === 'Purchasing' || box.kind === 'Counter' ? 'In' : rec?.direction ?? '—')}${box.region ? ` · ${tr(box.region)}` : ''}`,
+        tr('{0} · Age {1}', tr(gender ?? 'Unknown'), fmtAge(age)),
         ...(box.xyz && box.full ? [`X ${box.xyz[0].toFixed(1)} · Y ${box.xyz[1].toFixed(1)} · Z ${box.xyz[2].toFixed(2)} m`] : []),
-        ...(rec ? [`Match Confidence ${fmt2(rec.confidence)}%`] : []),
-        `Demographic Score ${fmt2(score)}`,
-        ...(box.est ? ['Feet hidden · spot from head'] : box.full === false ? ['Partly hidden'] : []),
+        ...(rec ? [tr("Match Confidence {0}%", fmt2(rec.confidence))] : []),
+        tr("Demographic Score {0}", fmt2(score)),
+        ...(box.est ? [tr('Feet hidden · spot from head')] : box.full === false ? [tr('Partly hidden')] : []),
       ]
-    : [`${box.track.split('-').pop() ?? box.track}${box.full === false ? ' · partly hidden' : ''}`]
+    : [`${box.track.split('-').pop() ?? box.track}${box.full === false ? tr(' · partly hidden') : ''}`]
   const font = Math.max(11, Math.round(H * 0.024))
   ctx.font = `600 ${font}px system-ui, sans-serif`
   ctx.textAlign = 'left'
@@ -774,9 +779,9 @@ function drawMetrics(ctx: CanvasRenderingContext2D, passedBy: number, walkIn: nu
   const H = ctx.canvas.height
   const font = Math.max(11, Math.round(H * 0.028))
   const lines: [string, string][] = [
-    ['STORE METRICS', '#cbd5e1'],
-    [`Passed By: ${passedBy}`, OUT_COLOR],
-    [`Walk-in: ${walkIn}`, IN_COLOR],
+    [tr('STORE METRICS'), '#cbd5e1'],
+    [tr("Passed By: {0}", passedBy), OUT_COLOR],
+    [tr("Walk-in: {0}", walkIn), IN_COLOR],
   ]
   ctx.save()
   ctx.font = `700 ${font}px system-ui, sans-serif`
@@ -871,42 +876,42 @@ export default function CameraDetails({
   }
 
   const cameraRows: [string, ReactNode][] = [
-    ['Tapo Model', cam.tapo_model ?? '—'],
-    ['MAC Address', cam.mac_address ?? '—'],
-    ['IP Address', cam.ip_address ?? '—'],
-    ['Branch', edge?.branch?.branch_name ?? '—'],
-    ['Stream Path', cam.stream_path ?? '—'],
-    ['Last Seen', formatLongDateTime(cam.last_seen_at)],
-    ['Camera Status', <Badge text={cam.active_status} />],
+    [tr('Tapo Model'), cam.tapo_model ?? '—'],
+    [tr('MAC Address'), cam.mac_address ?? '—'],
+    [tr('IP Address'), cam.ip_address ?? '—'],
+    [tr('Branch'), edge?.branch?.branch_name ?? '—'],
+    [tr('Stream Path'), cam.stream_path ?? '—'],
+    [tr('Last Seen'), formatLongDateTime(cam.last_seen_at)],
+    [tr('Camera Status'), <Badge text={cam.active_status} />],
   ]
 
   const edgeRows: [string, ReactNode][] = edge
     ? [
-        ['Edge Device Name', edge.device_name],
-        ['Last Heartbeat', formatLongDateTime(edge.last_heartbeat)],
-        ['Edge Device Status', <Badge text={edgeStatusNow(edge)} />],
+        [tr('Edge Device Name'), edge.device_name],
+        [tr('Last Heartbeat'), formatLongDateTime(edge.last_heartbeat)],
+        [tr('Edge Device Status'), <Badge text={edgeStatusNow(edge)} />],
       ]
-    : [['Edge Device', info ? 'No edge box linked to this camera' : '—']]
+    : [[tr('Edge Device'), info ? tr('No edge box linked to this camera') : '—']]
 
   const liveNote = !liveUrl
-    ? 'Live video is not set up for this edge box yet, so the picture updates every few seconds.'
+    ? tr('Live video is not set up for this edge box yet, so the picture updates every few seconds.')
     : liveMsg.state === 'live'
       ? savedAreas.calibration
-        ? '3D live tracking: each full-body person stands in a 3D box on the 1 m floor grid, with their floor spot (X, Y) and height (Z). The label keeps their track ID on every camera until they go Out.'
-        : '3D live tracking on the automatic floor (camera 3.25 m high). Click "Adjust 3D floor" below to fit the floor to this camera.'
+        ? tr('3D live tracking: each full-body person stands in a 3D box on the 1 m floor grid, with their floor spot (X, Y) and height (Z). The label keeps their track ID on every camera until they go Out.')
+        : tr('3D live tracking on the automatic floor (camera 3.25 m high). Click "Adjust 3D floor" below to fit the floor to this camera.')
       : liveMsg.state === 'failed'
-        ? `${liveMsg.msg || 'Cannot reach the live video'}. Showing the latest snapshot.`
+        ? tr("{0}. Showing the latest snapshot.", liveMsg.msg || tr('Cannot reach the live video'))
         : liveMsg.state === 'off'
-          ? liveMsg.msg || 'Camera off'
-          : 'Connecting to live video…'
+          ? liveMsg.msg || tr('Camera off')
+          : tr('Connecting to live video…')
 
   return (
     <>
       <button type="button" className="cam-back" onClick={onBack}>
-        ← Back to Camera
+        {tr("← Back to Camera")}
       </button>
 
-      <h1>Camera ({camera.camera_name})</h1>
+      <h1>{tr("Camera (")}{camera.camera_name})</h1>
 
       <div className="cam-detail">
         <div>
@@ -925,18 +930,18 @@ export default function CameraDetails({
             {liveUrl && (
               <label className="cam-live-check">
                 <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
-                Show everyone detected
+                {tr("Show everyone detected")}
               </label>
             )}
           </div>
         </div>
         <div className="cam-info-cards">
-          <InfoCard title="Camera" rows={cameraRows} />
-          <InfoCard title="AI Edge Box" rows={edgeRows} />
+          <InfoCard title={tr("Camera")} rows={cameraRows} />
+          <InfoCard title={tr("AI Edge Box")} rows={edgeRows} />
           <button type="button" className="cam-edit" onClick={onEdit}>
-            Edit Camera
+            {tr("Edit Camera")}
           </button>
-          {infoError && <p className="cam-error">Could not load camera details: {infoError}</p>}
+          {infoError && <p className="cam-error">{tr("Could not load camera details:")} {infoError}</p>}
         </div>
       </div>
 
@@ -952,15 +957,15 @@ export default function CameraDetails({
       <div className="cam-counts-filter">
         <RecordDayFilter day={countDay} onChange={setCountDay} />
       </div>
-      {dayPeople.error && <p className="cam-error">Could not load customers count: {dayPeople.error}</p>}
-      <p className="cam-count-note">Customers Counted by this camera on {fmtDay(countDay)}</p>
+      {dayPeople.error && <p className="cam-error">{tr("Could not load customers count:")} {dayPeople.error}</p>}
+      <p className="cam-count-note">{tr("Customers Counted by this camera on")} {fmtDay(countDay)}</p>
       <div className="cam-counts">
         <div className="cam-count-card">
-          <span className="cam-count-label">Customers Passed By</span>
+          <span className="cam-count-label">{tr("Customers Passed By")}</span>
           <span className="cam-count-value">{dayPeople.passedBy}</span>
         </div>
         <div className="cam-count-card">
-          <span className="cam-count-label">Customers Walk-in</span>
+          <span className="cam-count-label">{tr("Customers Walk-in")}</span>
           <span className="cam-count-value">{dayPeople.in}</span>
         </div>
       </div>
@@ -968,14 +973,14 @@ export default function CameraDetails({
       <PeopleTimeline cameraId={camera.camera_id} reloadKey={savedTick} day={countDay} />
 
       <section className="cam-records">
-        <h2>Latest records from this camera</h2>
+        <h2>{tr("Latest records from this camera")}</h2>
         <div className="ev-toolbar">
           <div className="tabs">
             <button className={recordTab === 'cctv' ? 'active' : ''} onClick={() => setRecordTab('cctv')}>
-              CCTV Event
+              {tr("CCTV Event")}
             </button>
             <button className={recordTab === 'recognition' ? 'active' : ''} onClick={() => setRecordTab('recognition')}>
-              Recognition Event
+              {tr("Recognition Event")}
             </button>
           </div>
           <RecordDayFilter day={recordDay} onChange={setRecordDay} />

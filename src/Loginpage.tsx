@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Logo } from './dashboard'
 import './Login.css'
+import { tr } from './i18n'
 
 // Admin sign-in only. There is no sign-up: admins are added by hand
 // into the public.admin table in Supabase.
@@ -18,7 +19,7 @@ export default function LoginPage({ onSignIn, notice }: Props) {
 
   // Browser tab title for the sign-in page
   useEffect(() => {
-    document.title = 'Login | Physical Retail Tracking System'
+    document.title = tr('Login | Physical Retail Tracking System')
   }, [])
 
   async function onSubmit(e: FormEvent) {
@@ -38,17 +39,17 @@ export default function LoginPage({ onSignIn, notice }: Props) {
         <div className="lg-brand">
           <Logo />
           <div>
-            <div className="lg-brand-name">Physical Retail</div>
-            <div className="lg-brand-sub">Tracking System</div>
+            <div className="lg-brand-name">{tr("Physical Retail")}</div>
+            <div className="lg-brand-sub">{tr("Tracking System")}</div>
           </div>
         </div>
 
-        <h1>Admin sign in</h1>
-        <p className="lg-lead">Sign in with your admin account to continue.</p>
+        <h1>{tr("Admin sign in")}</h1>
+        <p className="lg-lead">{tr("Sign in with your admin account to continue.")}</p>
 
         {!error && notice && (
           <p className="lg-error" role="alert">
-            {notice}
+            {tr(notice)}
           </p>
         )}
 
@@ -59,19 +60,19 @@ export default function LoginPage({ onSignIn, notice }: Props) {
         )}
 
         <label className="lg-field">
-          Admin Name
+          {tr("Admin Name")}
           <input
             type="text"
             autoComplete="username"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g: admin"
+            placeholder={tr("e.g: admin")}
           />
         </label>
 
         <label className="lg-field">
-          Password
+          {tr("Password")}
           <span className="lg-pw">
             <input
               type={showPassword ? 'text' : 'password'}
@@ -79,14 +80,14 @@ export default function LoginPage({ onSignIn, notice }: Props) {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="e.g: abc123"
+              placeholder={tr("e.g: abc123")}
             />
             {/* Press and hold to show the password; let go to hide it again */}
             <button
               type="button"
               className="lg-eye"
-              aria-label="Hold to show password"
-              title="Hold to show password"
+              aria-label={tr("Hold to show password")}
+              title={tr("Hold to show password")}
               aria-pressed={showPassword}
               onPointerDown={(e) => {
                 e.preventDefault() // keep the cursor in the password box
@@ -115,7 +116,7 @@ export default function LoginPage({ onSignIn, notice }: Props) {
         </label>
 
         <button type="submit" className="lg-submit" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? tr('Signing in…') : tr('Sign in')}
         </button>
       </form>
     </div>

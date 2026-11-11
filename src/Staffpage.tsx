@@ -4,6 +4,7 @@ import { TABLES } from './Usetable'
 import type { Branch, Staff } from './types'
 import { DetailList, GENDERS, StatusBadge, fmtDob, fmtLongDateTime, orDash } from './Peoplecards'
 import './Members.css'
+import { tr } from './i18n'
 
 export type StaffRow = Staff & { branch: { branch_name: string } | null }
 
@@ -49,7 +50,7 @@ function StaffCard({ staff, onView }: { staff: StaffRow; onView: () => void }) {
       />
       <div className="mc-actions">
         <button type="button" className="mc-btn" onClick={onView}>
-          View &amp; Edit
+          {tr("View & Edit")}
         </button>
       </div>
     </div>
@@ -80,7 +81,7 @@ export default function StaffPage({ onView, onAdd }: { onView: (staffId: string)
         else setBranches((b.data ?? []) as Pick<Branch, 'branch_id' | 'branch_name'>[])
       })
       .catch((err: unknown) => {
-        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Failed to load staff')
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : tr('Failed to load staff'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -104,51 +105,51 @@ export default function StaffPage({ onView, onAdd }: { onView: (staffId: string)
 
   return (
     <>
-      <h1>Staff</h1>
-      <p className="ds-lead">Search and view the staff of every branch.</p>
+      <h1>{tr("Staff")}</h1>
+      <p className="ds-lead">{tr("Search and view the staff of every branch.")}</p>
 
       <div className="mp-toolbar mp-toolbar--staff">
         <input
           type="search"
           className="mp-search"
-          placeholder="Search staff no, name or email"
-          aria-label="Search staff"
+          placeholder={tr("Search staff no, name or email")}
+          aria-label={tr("Search staff")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select className="mp-select" aria-label="Filter by branch" value={branch} onChange={(e) => setBranch(e.target.value)}>
-          <option value="">All branches</option>
+        <select className="mp-select" aria-label={tr("Filter by branch")} value={branch} onChange={(e) => setBranch(e.target.value)}>
+          <option value="">{tr("All branches")}</option>
           {branches.map((b) => (
             <option key={b.branch_id} value={b.branch_id}>
               {b.branch_name}
             </option>
           ))}
         </select>
-        <select className="mp-select" aria-label="Filter by gender" value={gender} onChange={(e) => setGender(e.target.value)}>
-          <option value="">All genders</option>
+        <select className="mp-select" aria-label={tr("Filter by gender")} value={gender} onChange={(e) => setGender(e.target.value)}>
+          <option value="">{tr("All genders")}</option>
           {GENDERS.map((g) => (
             <option key={g} value={g}>
-              {g}
+              {tr(g)}
             </option>
           ))}
         </select>
-        <select className="mp-select" aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">All statuses</option>
+        <select className="mp-select" aria-label={tr("Filter by status")} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">{tr("All statuses")}</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {tr(s)}
             </option>
           ))}
         </select>
         <button type="button" className="mc-btn mp-add" onClick={onAdd}>
-          Add Staff
+          {tr("Add Staff")}
         </button>
       </div>
 
-      {loading && <p className="ds-empty">Loading…</p>}
-      {loadError && <p className="ds-error">Failed to load staff: {loadError}</p>}
-      {!loading && !loadError && staff.length === 0 && <p className="ds-empty">No staff found.</p>}
-      {!loading && staff.length > 0 && filtered.length === 0 && <p className="ds-empty">No staff match your search.</p>}
+      {loading && <p className="ds-empty">{tr("Loading…")}</p>}
+      {loadError && <p className="ds-error">{tr("Failed to load staff:")} {loadError}</p>}
+      {!loading && !loadError && staff.length === 0 && <p className="ds-empty">{tr("No staff found.")}</p>}
+      {!loading && staff.length > 0 && filtered.length === 0 && <p className="ds-empty">{tr("No staff match your search.")}</p>}
 
       <div className="mp-grid">
         {filtered.map((s) => (
