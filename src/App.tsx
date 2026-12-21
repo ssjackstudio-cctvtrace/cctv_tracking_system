@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { setAdminToken, supabase } from './lib/supabase'
 import Dashboard from './dashboard'
 import LoginPage from './Loginpage'
+import StartPage from './Startpage'
 import './Login.css'
 import { tr, useLang } from './i18n'
 
@@ -50,12 +51,13 @@ function saveExpiresAt(time: number | null) {
   }
 }
 
-// Start on the admin sign-in page; show the dashboard only to signed-in admins
+// Start on the intro page, then the admin sign-in page; show the dashboard only to signed-in admins
 export default function App() {
   useLang() // redraw everything (sign-in page included) when the language changes
   const [adminName, setAdminName] = useState<string | null>(null)
   const [ready, setReady] = useState(false) // saved session checked
   const [sessionNotice, setSessionNotice] = useState('') // shown on the sign-in page
+  const [showLogin, setShowLogin] = useState(false) // false = start page, true = sign-in page
   const [warningLeft, setWarningLeft] = useState<number | null>(null) // seconds left while the warning shows
   const warningRef = useRef(false)
   const lastActivityRef = useRef(0) // last mouse / key / touch / scroll (ms)
@@ -185,6 +187,7 @@ export default function App() {
     setAdminToken(result.token)
     saveToken(result.token)
     setSessionNotice('')
+    setShowLogin(false) // signing out later goes back to the start page
     setAdminName(result.admin_name)
     return null
   }
@@ -204,6 +207,7 @@ export default function App() {
     endingRef.current = true
     await signOut()
     setSessionNotice(SESSION_ENDED_MESSAGE)
+    setShowLogin(true) // straight to the sign-in page, where the message shows
     endingRef.current = false
   }
 
@@ -215,7 +219,19 @@ export default function App() {
     )
   }
 
-  if (!adminName) return <LoginPage onSignIn={signIn} notice={sessionNotice} />
+  if (!adminName) {
+    if (!showLogin) return <StartPage onSignIn={() => setShowLogin(true)} />
+    return (
+      <LoginPage
+        onSignIn={signIn}
+        notice={sessionNotice}
+        onBack={() => {
+          setSessionNotice('')
+          setShowLogin(false)
+        }}
+      />
+    )
+  }
 
   return (
     <>

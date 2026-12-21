@@ -8,9 +8,10 @@ import { tr } from './i18n'
 type Props = {
   onSignIn: (name: string, password: string) => Promise<string | null>
   notice?: string // e.g. "Your session has ended…"
+  onBack: () => void // back to the start page
 }
 
-export default function LoginPage({ onSignIn, notice }: Props) {
+export default function LoginPage({ onSignIn, notice, onBack }: Props) {
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false) // true only while the eye is held down
@@ -117,6 +118,9 @@ export default function LoginPage({ onSignIn, notice }: Props) {
 
         <button type="submit" className="lg-submit" disabled={busy}>
           {busy ? tr('Signing in…') : tr('Sign in')}
+        </button>
+        <button type="button" className="lg-back" onClick={onBack} disabled={busy}>
+          {tr("Go back")}
         </button>
       </form>
     </div>
