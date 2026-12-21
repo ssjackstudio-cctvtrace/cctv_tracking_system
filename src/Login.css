@@ -11,6 +11,23 @@
   font-family: 'Segoe UI', system-ui, sans-serif;
 }
 
+/* Sign-in page: the shop picture on top, the card below it with its top 25% over the picture */
+.lg-page { display: block; place-items: normal; padding: 0 0 1.5rem; }
+.lg-banner {
+  width: 100%;
+  height: clamp(180px, calc(100vh - 500px), 46vh);
+  background:
+    linear-gradient(rgba(16, 32, 43, 0.15), rgba(16, 32, 43, 0.45)),
+    url('./assets/start-background.svg') center 45% / cover no-repeat;
+}
+.lg-page .lg-card {
+  position: relative;
+  width: calc(100% - 2rem);
+  margin: 0 auto;
+  transform: translateY(-25%); /* 25% of the card's own height */
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
 .lg-card {
   width: 100%;
   max-width: 380px;

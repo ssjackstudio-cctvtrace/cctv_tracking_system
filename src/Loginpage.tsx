@@ -18,8 +18,9 @@ export default function LoginPage({ onSignIn, notice, onBack }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  // Browser tab title for the sign-in page
+  // Browser tab title for the sign-in page; start at the top even if the start page was scrolled
   useEffect(() => {
+    window.scrollTo(0, 0)
     document.title = tr('Login | Physical Retail Tracking System')
   }, [])
 
@@ -35,7 +36,8 @@ export default function LoginPage({ onSignIn, notice, onBack }: Props) {
   }
 
   return (
-    <div className="lg">
+    <div className="lg lg-page">
+      <div className="lg-banner" aria-hidden="true" />
       <form className="lg-card" onSubmit={onSubmit}>
         <div className="lg-brand">
           <Logo />

@@ -6,11 +6,9 @@
   place-items: center;
   padding: 2rem 1rem;
   box-sizing: border-box;
-  /* The shop picture, darkest in the middle so the text stays easy to read */
-  background:
-    radial-gradient(ellipse 62% 75% at center, rgba(16, 32, 43, 0.93) 35%, rgba(16, 32, 43, 0.2) 100%),
-    url('./assets/start-background.svg') center / cover no-repeat,
-    #10202b;
+  position: relative;
+  isolation: isolate; /* keeps the picture behind the text */
+  background: #10202b;
   color: #ffffff;
   font-family: 'Segoe UI', system-ui, sans-serif;
 }
@@ -66,12 +64,74 @@
 .st-card .st-actions { justify-content: flex-start; margin-top: 1.5rem; }
 .st-card .st-btn { flex: 1; min-width: 120px; }
 
+/* The shop picture, darkest in the middle so the text stays easy to read */
+.st-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.st-scene img,
+.st-scene svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: st-drift 40s ease-in-out infinite alternate;
+}
+.st-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 62% 75% at center, rgba(16, 32, 43, 0.93) 35%, rgba(16, 32, 43, 0.2) 100%);
+}
 /* Phones: the text fills the whole width, so darken the picture evenly */
 @media (max-width: 700px) {
-  .st {
-    background:
-      linear-gradient(rgba(16, 32, 43, 0.82), rgba(16, 32, 43, 0.82)),
-      url('./assets/start-background.svg') center / cover no-repeat,
-      #10202b;
-  }
+  .st-scene::after { background: rgba(16, 32, 43, 0.82); }
+}
+
+.st-amber { --st-light: #f2a93b; }
+.st-blue { --st-light: #7cc4ff; }
+.st-frame {
+  fill: none;
+  stroke: var(--st-light);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: st-glow 6s ease-in-out infinite;
+}
+.st-frame-2 { animation-delay: -3s; }
+.st-walker { fill: var(--st-light); opacity: 0; animation: st-walk 12s ease-in-out infinite; }
+.st-walker-1 { offset-path: path('M610.5,932.1 L605.5,922.8 L600.5,911.1 L595.3,897.7 L589.8,883.5 L584.0,869.1 L577.7,855.2 L570.9,842.0 L563.4,830.0 L555.0,819.3 L545.6,810.1 L535.1,802.6 L523.1,796.9 L508.7,793.0 L491.4,790.6 L471.8,789.3 L450.3,788.7 L427.5,788.8 L404.0,789.2 L380.4,789.6 L357.5,789.7 L336.1,789.5 L316.9,788.5 L300.9,786.5 L288.9,783.3 L280.7,778.9 L275.2,773.4 L272.1,767.2 L270.9,760.7 L271.1,753.9 L272.3,747.3 L274.2,741.0 L276.4,735.2 L278.6,730.0 L280.3,725.5 L281.5,721.8 L281.8,719.1'); }
+.st-walker-2 { offset-path: path('M1052.6,932.1 L1058.5,922.8 L1065.1,911.1 L1072.3,897.7 L1079.9,883.5 L1087.8,869.1 L1095.8,855.2 L1103.9,842.0 L1112.1,830.0 L1120.4,819.3 L1128.7,810.1 L1137.3,802.6 L1146.2,796.9 L1155.8,793.0 L1166.7,790.3 L1178.6,788.6 L1191.2,787.8 L1204.5,787.4 L1218.0,787.5 L1231.6,787.6 L1245.0,787.8 L1257.8,787.6 L1269.6,786.9 L1280.1,785.6 L1288.9,783.3 L1296.2,780.2 L1302.6,776.4 L1308.0,772.1 L1312.7,767.6 L1316.7,762.9 L1320.0,758.3 L1322.8,753.8 L1325.2,749.6 L1327.2,745.8 L1329.0,742.5 L1330.7,739.8 L1332.3,737.7'); animation-delay: 5s; }
+
+/* The page comes in softly, one part after another */
+.st-main > *,
+.st-features li,
+.st-card { animation: st-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.st-main > h1 { animation-delay: 0.12s; }
+.st-main > .st-lead { animation-delay: 0.24s; }
+.st-main > .st-features { animation: none; }
+.st-features li:nth-child(1) { animation-delay: 0.36s; }
+.st-features li:nth-child(2) { animation-delay: 0.48s; }
+.st-features li:nth-child(3) { animation-delay: 0.6s; }
+.st-main > .st-actions { animation-delay: 0.72s; }
+.st-btn { transition: background-color 0.25s, border-color 0.25s; }
+
+@keyframes st-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes st-drift { to { transform: scale(1.06); } }
+@keyframes st-glow { 0%, 100% { opacity: 0; } 50% { opacity: 0.7; } }
+@keyframes st-walk {
+  0% { offset-distance: 0%; opacity: 0; }
+  12% { opacity: 1; }
+  65% { opacity: 1; }
+  78%, 100% { offset-distance: 100%; opacity: 0; }
+}
+
+/* Device set to "reduce motion": a still page */
+@media (prefers-reduced-motion: reduce) {
+  .st-scene img,
+  .st-scene svg,
+  .st-frame,
+  .st-walker,
+  .st-main > *,
+  .st-features li,
+  .st-card { animation: none; }
+  .st-frame { opacity: 0; }
 }
