@@ -39,9 +39,9 @@ function StaffCard({ staff, onView }: { staff: StaffRow; onView: () => void }) {
       <DetailList
         rows={[
           { label: 'Staff Name', value: staff.full_name },
-          { label: 'Gender', value: orDash(staff.gender) },
+          { label: 'Gender', value: staff.gender ? tr(staff.gender) : '-' },
           { label: 'Date of birth', value: fmtDob(staff.dob) },
-          { label: 'Role', value: orDash(staff.role) },
+          { label: 'Role', value: staff.role ? tr(staff.role) : '-' },
           { label: 'Email', value: orDash(staff.email) },
           { label: 'Designed at', value: fmtLongDateTime(staff.designed_at) },
           { label: 'Resigned at', value: fmtLongDateTime(staff.resigned_at) },

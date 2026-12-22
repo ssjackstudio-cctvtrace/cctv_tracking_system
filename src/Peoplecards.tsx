@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import { Badge } from './Datatable'
 
-import { tr, dateLocale, timeLocale } from './i18n'
+import { tr, dateLocale, timeLocale, getLang } from './i18n'
 
 export const GENDERS = ['Male', 'Female'] as const
 
@@ -14,6 +14,13 @@ export const fmtLongDate = (iso: string | null | undefined) =>
 export const fmtLongDateTime = (iso: string | null | undefined) => {
   if (!iso) return '-'
   const d = new Date(iso)
+  if (getLang() === 'zh') {
+    // 中文: 2026年10月30日 下午2点42分 (上午 before 12:00, 中午 12:00–12:59, 下午 from 13:00)
+    const h = d.getHours()
+    const period = h < 12 ? '上午' : h < 13 ? '中午' : '下午'
+    const h12 = h % 12 === 0 ? 12 : h % 12
+    return `${fmtLongDate(iso)} ${period}${h12}点${String(d.getMinutes()).padStart(2, '0')}分`
+  }
   return `${fmtLongDate(iso)} ${d.toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit', hour12: true })}`
 }
 
