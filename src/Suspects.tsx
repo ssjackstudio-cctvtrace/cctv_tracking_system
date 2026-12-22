@@ -36,14 +36,14 @@ import { tr, timeLocale } from './i18n'
 // First track_id first: in every tab an admin decides what the FIRST track_id is
 // before its later track_ids can be merged / marked Not same:
 //   Leave as Guest  → visit_type Guest; the card moves to the Guest tab
-//   Is Staff        → pick a staff of the selected branch (staff_no – full_name); the
+//   Is Staff        → pick a staff of the selected place (staff_no – full_name); the
 //                     first track_id becomes that staff (track_id = staff_no) and the
 //                     card moves to the Staff tab
 // Saved by public.set_first_track_type (supabase/suspect_first_track_type.sql), which
 // stamps visit.type_confirmed_at. A decided Guest card shows all its later track_ids
 // (the 10-minute Guest window only applies to undecided cards).
 //
-// Staff tab: every staff of the branch is listed first, as a first track_id (staff_no),
+// Staff tab: every staff of the place is listed first, as a first track_id (staff_no),
 // with an "On duty today" tick (table staff_duty, supabase/staff_duty.sql): the edge box
 // then only recognises the staff on duty today. A later track_id in ANY tab has "Is Staff"
 // too: pick the staff and that track_id (with the visits merged into it) becomes the
@@ -61,7 +61,7 @@ const GUEST_WINDOW_MS = 10 * 60_000 // Guest: later track_ids within 10 minutes 
 
 type VisitInfo = {
   track_id: string
-  branch_id: string
+  place_id: string
   visit_type: string
   est_gender: string
   est_age: number | null
@@ -204,7 +204,7 @@ function Photo({ url, label }: { url: string | null | undefined; label: string }
   )
 }
 
-export default function SuspectPanel({ branchId }: { branchId: string }) {
+export default function SuspectPanel({ placeId }: { placeId: string }) {
   const [tab, setTab] = useState<VisitTab>('Guest')
   const [status, setStatus] = useState<Status>('Open')
   const [rows, setRows] = useState<SuspectRow[]>([])
@@ -226,7 +226,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
   // bumped after a decision, so Recognised as staff / Track Staff reload at once
   const [reload, setReload] = useState(0)
 
-  // Staff on duty today in this branch (staff_duty)
+  // Staff on duty today in this place (staff_duty)
   useEffect(() => {
     let cancelled = false
     setOnDuty(new Set())
@@ -234,7 +234,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
     supabase
       .from('staff_duty')
       .select('staff_id')
-      .eq('branch_id', branchId)
+      .eq('place_id', placeId)
       .eq('duty_date', todayKey())
       .then(({ data, error }) => {
         if (cancelled) return
@@ -244,9 +244,9 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
     return () => {
       cancelled = true
     }
-  }, [branchId])
+  }, [placeId])
 
-  // Staff of the selected branch only (not resigned), for "Is Staff": staff_no – full_name
+  // Staff of the selected place only (not resigned), for "Is Staff": staff_no – full_name
   useEffect(() => {
     let cancelled = false
     setStaffList([])
@@ -254,7 +254,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
     supabase
       .from(TABLES.staff)
       .select('staff_id, staff_no, full_name')
-      .eq('branch_id', branchId)
+      .eq('place_id', placeId)
       .neq('status', 'Resigned')
       .order('staff_no', { ascending: true })
       .then(({ data, error }) => {
@@ -265,12 +265,12 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
     return () => {
       cancelled = true
     }
-  }, [branchId])
+  }, [placeId])
 
   // select s.*, vk.*, vd.*, ck.camera_name, cd.camera_name from suspect_match s
   // join visit vk on s.visit_keep = vk.visit_id join visit vd on s.visit_dup = vd.visit_id
   // left join camera ck on s.camera_keep = ck.camera_id left join camera cd on s.camera_dup = cd.camera_id
-  // where vk.branch_id = <selected branch> and s.created_at on the selected date and s.status = <tab>
+  // where vk.place_id = <selected place> and s.created_at on the selected date and s.status = <tab>
   // Supabase returns at most 1000 rows per request, so read that day's pairs page by page
   const load = useCallback(async () => {
     const [start, end] = dayRange(day)
@@ -282,11 +282,11 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
         .select(
           'suspect_match_id, visit_keep, visit_dup, track_keep, track_dup, kind, score, floor_apart, reason, ' +
             'seen_keep, seen_dup, status, ' +
-            'keep:visit!suspect_match_visit_keep_fkey!inner(track_id, branch_id, visit_type, est_gender, est_age, photo_url, type_confirmed_at, staff(staff_no, full_name)), ' +
-            'dup:visit!suspect_match_visit_dup_fkey(track_id, branch_id, visit_type, est_gender, est_age, photo_url, type_confirmed_at, staff(staff_no, full_name)), ' +
+            'keep:visit!suspect_match_visit_keep_fkey!inner(track_id, place_id, visit_type, est_gender, est_age, photo_url, type_confirmed_at, staff(staff_no, full_name)), ' +
+            'dup:visit!suspect_match_visit_dup_fkey(track_id, place_id, visit_type, est_gender, est_age, photo_url, type_confirmed_at, staff(staff_no, full_name)), ' +
             'cam_keep:camera!suspect_match_camera_keep_fkey(camera_name), cam_dup:camera!suspect_match_camera_dup_fkey(camera_name)',
         )
-        .eq('keep.branch_id', branchId)
+        .eq('keep.place_id', placeId)
         .eq('status', status)
         .gte('created_at', start)
         .lt('created_at', end)
@@ -304,7 +304,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
     setError(failed)
     setRows(failed ? [] : all)
     setLoaded(true)
-  }, [branchId, status, day])
+  }, [placeId, status, day])
 
   // after a decision in Recognised as staff / Track Staff: reload the pairs and both lists
   const changed = useCallback(() => {
@@ -435,7 +435,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
     const { error } = on
       ? await supabase
           .from('staff_duty')
-          .upsert({ staff_id: st.staff_id, duty_date: todayKey(), branch_id: branchId }, { onConflict: 'staff_id,duty_date' })
+          .upsert({ staff_id: st.staff_id, duty_date: todayKey(), place_id: placeId }, { onConflict: 'staff_id,duty_date' })
       : await supabase.from('staff_duty').delete().eq('staff_id', st.staff_id).eq('duty_date', todayKey())
     if (error) {
       setMessage(tr("Could not save on duty: {0}", error.message))
@@ -480,7 +480,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
     load()
   }
 
-  // Staff tab: every staff of the branch first (its card, or an empty one), then the other cards
+  // Staff tab: every staff of the place first (its card, or an empty one), then the other cards
   const items = useMemo(() => {
     if (tab !== 'Staff') return groups.map((g) => ({ g, st: undefined as StaffOption | undefined }))
     const used = new Set<string>()
@@ -492,7 +492,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
     return [...list, ...groups.filter((g) => !used.has(g.track)).map((g) => ({ g, st: undefined }))]
   }, [tab, groups, staffList])
 
-  // The staff list of "Is Staff": staff of the selected branch only, staff_no – full_name
+  // The staff list of "Is Staff": staff of the selected place only, staff_no – full_name
   const staffPick = (key: string, label: string, onSave: (staffId: string) => void) =>
     picking?.track === key && (
       <span className="sp-staff-pick">
@@ -505,7 +505,7 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
             {staffError
               ? tr("Could not load staff: {0}", staffError)
               : staffList.length === 0
-                ? tr('No staff in this branch')
+                ? tr('No staff in this place')
                 : tr('Choose the staff…')}
           </option>
           {staffList.map((st) => (
@@ -578,8 +578,8 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
         </p>
       ) : tab === 'Staff' ? (
         <p className="cam-count-note">
-          {tr("Staff: every staff of this branch is listed first, with the staff no. as the first track_id. Tick")}{' '}
-          <b>{tr("On duty today")}</b> {tr("for the staff working today: the edge box then only recognises them (nobody ticked: every staff of the branch). A person recognised as a staff (by body, from any angle) has the staff no. as the first track_id. Another track_id that may be the same staff is merged at once when it is at least 70% alike (see Merged); lower ones wait here.")} <b>{tr("Merge")}</b> {tr("gives it the staff no.")}
+          {tr("Staff: every staff of this place is listed first, with the staff no. as the first track_id. Tick")}{' '}
+          <b>{tr("On duty today")}</b> {tr("for the staff working today: the edge box then only recognises them (nobody ticked: every staff of the place). A person recognised as a staff (by body, from any angle) has the staff no. as the first track_id. Another track_id that may be the same staff is merged at once when it is at least 70% alike (see Merged); lower ones wait here.")} <b>{tr("Merge")}</b> {tr("gives it the staff no.")}
           {dutyError && <span className="ds-error"> {tr("On duty cannot be saved yet:")} {dutyError} {tr("(run staff_duty.sql)")}</span>}
         </p>
       ) : (
@@ -611,12 +611,12 @@ export default function SuspectPanel({ branchId }: { branchId: string }) {
           staff_no track_id (Staff tab, Track Staff), and the ones made Guests (Guest tab) */}
       {status === 'Open' && tab === 'Staff' && (
         <>
-          <StaffReview branchId={branchId} staffList={staffList} mode="staff" day={day} reload={reload} onChanged={changed} />
-          <StaffTrack branchId={branchId} staffList={staffList} day={day} reload={reload} onChanged={changed} />
+          <StaffReview placeId={placeId} staffList={staffList} mode="staff" day={day} reload={reload} onChanged={changed} />
+          <StaffTrack placeId={placeId} staffList={staffList} day={day} reload={reload} onChanged={changed} />
         </>
       )}
       {status === 'Open' && tab === 'Guest' && (
-        <StaffReview branchId={branchId} staffList={staffList} mode="undone" day={day} reload={reload} onChanged={changed} />
+        <StaffReview placeId={placeId} staffList={staffList} mode="undone" day={day} reload={reload} onChanged={changed} />
       )}
 
       {!loaded ? (

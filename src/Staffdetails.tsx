@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { TABLES } from './Usetable'
-import type { Branch, Staff, StaffEditable } from './types'
+import { STAFF_ROLES, type Place, type Staff, type StaffEditable } from './types'
+import { formatPhone } from './phone'
 import { STAFF_COLUMNS, type StaffRow } from './Staffpage'
 import { BackButton, GENDERS, StatusBadge } from './Peoplecards'
 import { StaffPhotos, photoReady, uploadStaffPhotos, type PendingPhoto } from './Staffphotos'
 import './Members.css'
 import { tr } from './i18n'
 
-type BranchOption = Pick<Branch, 'branch_id' | 'branch_name'>
+// A place and its company (the staff's company comes from their place)
+type PlaceOption = Pick<Place, 'place_id' | 'place_name'> & { company: { company_name: string } | null }
 type Notice = { type: 'success' | 'error'; text: string }
 const STATUSES: Staff['status'][] = ['Active', 'Inactive', 'Resigned']
 
@@ -16,8 +18,8 @@ const STATUSES: Staff['status'][] = ['Active', 'Inactive', 'Resigned']
 type Form = {
   staff_no: string
   full_name: string
-  branch_id: string
-  position: string
+  place_id: string
+  role: string
   phone_number: string
   email: string
   gender: string
@@ -32,8 +34,8 @@ type Form = {
 const EMPTY: Form = {
   staff_no: '',
   full_name: '',
-  branch_id: '',
-  position: '',
+  place_id: '',
+  role: 'Sales',
   phone_number: '',
   email: '',
   gender: '',
@@ -58,8 +60,8 @@ const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null)
 const fromRow = (s: StaffRow): Form => ({
   staff_no: s.staff_no,
   full_name: s.full_name,
-  branch_id: s.branch_id,
-  position: s.position ?? '',
+  place_id: s.place_id,
+  role: s.role ?? '',
   phone_number: s.phone_number ?? '',
   email: s.email ?? '',
   gender: s.gender ?? '',
@@ -89,7 +91,7 @@ export default function StaffDetailsPage({
   onCreated?: (staffId: string) => void
 }) {
   const isNew = !staffId
-  const [branches, setBranches] = useState<BranchOption[]>([])
+  const [places, setPlaces] = useState<PlaceOption[]>([])
   const [staff, setStaff] = useState<StaffRow | null>(null)
   const [form, setForm] = useState<Form>(EMPTY)
   const [loading, setLoading] = useState(!isNew)
@@ -121,24 +123,24 @@ export default function StaffDetailsPage({
   const set = (key: keyof Form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }))
 
-  // Branch choices
+  // Place choices
   useEffect(() => {
     let cancelled = false
     supabase
-      .from(TABLES.branch)
-      .select('branch_id, branch_name')
-      .order('branch_name', { ascending: true })
+      .from(TABLES.place)
+      .select('place_id, place_name, company(company_name)')
+      .order('place_name', { ascending: true })
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) setError(error.message)
-        else setBranches((data ?? []) as BranchOption[])
+        else setPlaces((data ?? []) as unknown as PlaceOption[])
       })
     return () => {
       cancelled = true
     }
   }, [])
 
-  // select s.* , b.branch_name from staff s join branch b on s.branch_id = b.branch_id where s.staff_id = <id>
+  // select s.* , b.place_name from staff s join place b on s.place_id = b.place_id where s.staff_id = <id>
   useEffect(() => {
     if (!staffId) {
       setStaff(null)
@@ -177,7 +179,7 @@ export default function StaffDetailsPage({
     const email = form.email.trim()
     if (!staff_no) return fail(tr('Enter the staff no.'))
     if (!full_name) return fail(tr('Enter the staff name.'))
-    if (!form.branch_id) return fail(tr('Choose the branch.'))
+    if (!form.place_id) return fail(tr('Choose the place.'))
     if (!form.status) return fail(tr('Choose the status.'))
     if (!form.consent_pdpa) return fail(tr('Choose whether the staff gave PDPA consent.'))
     if (form.consent_pdpa === 'Yes' && photos.some((p) => p.status === 'checking'))
@@ -194,8 +196,8 @@ export default function StaffDetailsPage({
     const values: Partial<StaffEditable> = {
       staff_no,
       full_name,
-      branch_id: form.branch_id,
-      position: form.position.trim() || null,
+      place_id: form.place_id,
+      role: form.role.trim() || null,
       phone_number: form.phone_number.trim() || null,
       email: email || null,
       gender: (form.gender || null) as Staff['gender'],
@@ -247,6 +249,13 @@ export default function StaffDetailsPage({
     setNotice({ type: 'success', text: tr("The staff {0} is updated successfully", staff_no) })
   }
 
+  // Company of the chosen place ('' = none: shown as N/A)
+  const companyName = places.find((p) => p.place_id === form.place_id)?.company?.company_name ?? ''
+  // Roles to choose from (an older role not in the list is kept)
+  const roleOptions: string[] = form.role && !(STAFF_ROLES as readonly string[]).includes(form.role)
+    ? [...STAFF_ROLES, form.role]
+    : [...STAFF_ROLES]
+
   return (
     <>
       <BackButton label={tr("Back to Staff page")} onClick={onBack} />
@@ -282,23 +291,41 @@ export default function StaffDetailsPage({
                 <input value={form.full_name} onChange={set('full_name')} />
               </label>
               <label className="sf-field">
-                <span>{tr("Branch *")}</span>
-                <select value={form.branch_id} onChange={set('branch_id')}>
-                  <option value="">{tr("Select branch")}</option>
-                  {branches.map((b) => (
-                    <option key={b.branch_id} value={b.branch_id}>
-                      {b.branch_name}
+                <span>{tr("Place *")}</span>
+                <select value={form.place_id} onChange={set('place_id')}>
+                  <option value="">{tr("Select place")}</option>
+                  {places.map((b) => (
+                    <option key={b.place_id} value={b.place_id}>
+                      {b.place_name}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="sf-field">
-                <span>{tr("Position")}</span>
-                <input value={form.position} onChange={set('position')} placeholder={tr("e.g. Cashier")} />
+                <span>{tr("Company")}</span>
+                {/* From the place's company (Admin Panel → Place): cannot be changed here */}
+                <input value={companyName || tr('N/A')} readOnly disabled />
+              </label>
+              <label className="sf-field">
+                <span>{tr("Role")}</span>
+                <select value={form.role} onChange={set('role')}>
+                  <option value="">{tr("Select role")}</option>
+                  {roleOptions.map((r) => (
+                    <option key={r} value={r}>
+                      {tr(r)}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label className="sf-field">
                 <span>{tr("Phone number")}</span>
-                <input type="tel" value={form.phone_number} onChange={set('phone_number')} />
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  value={form.phone_number}
+                  onChange={(e) => setForm((f) => ({ ...f, phone_number: formatPhone(e.target.value) }))}
+                  placeholder={tr("e.g. 012-345 6789")}
+                />
               </label>
               <label className="sf-field">
                 <span>{tr("Email")}</span>

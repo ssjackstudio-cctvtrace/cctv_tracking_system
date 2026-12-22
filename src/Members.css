@@ -22,7 +22,7 @@
 
 /* Collapsed toolbar, two columns:
    Member: search alone, then gender + status
-   Staff:  search + branch, then gender + status */
+   Staff:  search + place, then gender + status */
 .ds--collapsed .mp-toolbar--member,
 .ds--collapsed .mp-toolbar--staff { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ds--collapsed .mp-toolbar--member .mp-search { grid-column: 1 / -1; }

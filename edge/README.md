@@ -44,7 +44,7 @@ Tapo camera ──RTSP (shop network)──► main.py ──► Supabase (visit
 
 **In Supabase:**
 
-1. Make sure the branch exists (website → Branch page).
+1. Make sure the place exists (website → Admin Panel → Place).
 2. Run `supabase/edge_setup.sql` **PART 1** in the Supabase SQL Editor.
 3. Fill in and run **PART 2** for the box and each camera, using the
    details from the Tapo app. Keep the `edge_device_id` it returns.

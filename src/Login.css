@@ -170,3 +170,47 @@
 .idle-btn-primary { border-color: #10202b; background: #10202b; color: #fff; }
 .idle-btn-primary:hover { background: #18303f; }
 .idle-btn:focus-visible { outline: 2px solid #f2a93b; outline-offset: 2px; }
+
+/* ---------- Register page (same look as the sign-in card, wider, two columns) ---------- */
+.lg-page .lg-card.lg-card--wide { max-width: 640px; transform: translateY(-90px); margin-bottom: -90px; } /* tall card: a fixed lift, not 25% of its height */
+.lg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+.lg-grid .lg-span2 { grid-column: 1 / -1; }
+.lg-grid .lg-span2-break { display: block; }
+@media (max-width: 560px) {
+  .lg-grid { grid-template-columns: minmax(0, 1fr); }
+  .lg-grid .lg-span2-break { display: none; }
+}
+.lg-field select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.35rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #c9d3d0;
+  border-radius: 6px;
+  background: #fff;
+  color: #16242d;
+  font: inherit;
+}
+.lg-field select:focus-visible { outline: 2px solid #f2a93b; outline-offset: 1px; }
+.lg-field input:disabled,
+.lg-field select:disabled { background: #f3f5f4; color: #8a9aa1; cursor: not-allowed; }
+.lg-inline { display: flex; gap: 0.5rem; align-items: stretch; }
+.lg-inline input { flex: 1; min-width: 0; }
+.lg-small {
+  flex: none;
+  margin-top: 0.35rem;
+  padding: 0 0.8rem;
+  border: 1px solid #10202b;
+  border-radius: 6px;
+  background: #fff;
+  color: #10202b;
+  font: inherit;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lg-small:hover:not(:disabled) { background: #f3f5f4; }
+.lg-small:disabled { opacity: 0.7; cursor: default; }
+.lg-hint { margin: -0.5rem 0 1rem; font-size: 0.82rem; color: #5d7079; }
+.lg-ok { margin: 0.5rem 0 1.25rem; padding: 0.7rem 0.9rem; border-radius: 6px; background: #d5f3ea; color: #12684f; line-height: 1.5; }

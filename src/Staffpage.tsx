@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { TABLES } from './Usetable'
-import type { Branch, Staff } from './types'
+import type { Place, Staff } from './types'
 import { DetailList, GENDERS, StatusBadge, fmtDob, fmtLongDateTime, orDash } from './Peoplecards'
 import './Members.css'
 import { tr } from './i18n'
 
-export type StaffRow = Staff & { branch: { branch_name: string } | null }
+export type StaffRow = Staff & { place: { place_name: string } | null }
 
-// select s.staff_no, s.full_name, s.phone_number, s.email, s.gender, s.dob, s.position, s.status,
-//        s.designed_at, s.resigned_at, b.branch_name
-// from staff s join branch b on s.branch_id = b.branch_id
+// select s.staff_no, s.full_name, s.phone_number, s.email, s.gender, s.dob, s.role, s.status,
+//        s.designed_at, s.resigned_at, b.place_name
+// from staff s join place b on s.place_id = b.place_id
 export const STAFF_COLUMNS =
-  'staff_id, staff_no, full_name, phone_number, email, consent_pdpa, gender, dob, position, status, designed_at, resigned_at, branch_id, branch!inner(branch_name)'
+  'staff_id, staff_no, full_name, phone_number, email, consent_pdpa, gender, dob, role, status, designed_at, resigned_at, place_id, place!inner(place_name)'
 const STATUSES: Staff['status'][] = ['Active', 'Inactive', 'Resigned']
 
 // Reads every staff (pages of 1,000, up to 10,000 rows)
@@ -41,7 +41,7 @@ function StaffCard({ staff, onView }: { staff: StaffRow; onView: () => void }) {
           { label: 'Staff Name', value: staff.full_name },
           { label: 'Gender', value: orDash(staff.gender) },
           { label: 'Date of birth', value: fmtDob(staff.dob) },
-          { label: 'Position', value: orDash(staff.position) },
+          { label: 'Role', value: orDash(staff.role) },
           { label: 'Email', value: orDash(staff.email) },
           { label: 'Designed at', value: fmtLongDateTime(staff.designed_at) },
           { label: 'Resigned at', value: fmtLongDateTime(staff.resigned_at) },
@@ -59,12 +59,12 @@ function StaffCard({ staff, onView }: { staff: StaffRow; onView: () => void }) {
 
 export default function StaffPage({ onView, onAdd }: { onView: (staffId: string) => void; onAdd: () => void }) {
   const [staff, setStaff] = useState<StaffRow[]>([])
-  const [branches, setBranches] = useState<Pick<Branch, 'branch_id' | 'branch_name'>[]>([])
+  const [places, setPlaces] = useState<Pick<Place, 'place_id' | 'place_name'>[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
 
   const [search, setSearch] = useState('')
-  const [branch, setBranch] = useState('') // branch_id; '' = all branches
+  const [place, setPlace] = useState('') // place_id; '' = all places
   const [gender, setGender] = useState('') // '' = all genders
   const [status, setStatus] = useState('') // '' = all statuses
 
@@ -72,13 +72,13 @@ export default function StaffPage({ onView, onAdd }: { onView: (staffId: string)
     let cancelled = false
     Promise.all([
       loadStaff(),
-      supabase.from(TABLES.branch).select('branch_id, branch_name').order('branch_name', { ascending: true }),
+      supabase.from(TABLES.place).select('place_id, place_name').order('place_name', { ascending: true }),
     ])
       .then(([rows, b]) => {
         if (cancelled) return
         setStaff(rows)
         if (b.error) setLoadError(b.error.message)
-        else setBranches((b.data ?? []) as Pick<Branch, 'branch_id' | 'branch_name'>[])
+        else setPlaces((b.data ?? []) as Pick<Place, 'place_id' | 'place_name'>[])
       })
       .catch((err: unknown) => {
         if (!cancelled) setLoadError(err instanceof Error ? err.message : tr('Failed to load staff'))
@@ -95,18 +95,18 @@ export default function StaffPage({ onView, onAdd }: { onView: (staffId: string)
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return staff.filter((s) => {
-      if (branch && s.branch_id !== branch) return false
+      if (place && s.place_id !== place) return false
       if (gender && s.gender !== gender) return false
       if (status && s.status !== status) return false
       if (!q) return true
       return [s.staff_no, s.full_name, s.email].some((v) => (v ?? '').toLowerCase().includes(q))
     })
-  }, [staff, search, branch, gender, status])
+  }, [staff, search, place, gender, status])
 
   return (
     <>
       <h1>{tr("Staff")}</h1>
-      <p className="ds-lead">{tr("Search and view the staff of every branch.")}</p>
+      <p className="ds-lead">{tr("Search and view the staff of every place.")}</p>
 
       <div className="mp-toolbar mp-toolbar--staff">
         <input
@@ -117,11 +117,11 @@ export default function StaffPage({ onView, onAdd }: { onView: (staffId: string)
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select className="mp-select" aria-label={tr("Filter by branch")} value={branch} onChange={(e) => setBranch(e.target.value)}>
-          <option value="">{tr("All branches")}</option>
-          {branches.map((b) => (
-            <option key={b.branch_id} value={b.branch_id}>
-              {b.branch_name}
+        <select className="mp-select" aria-label={tr("Filter by place")} value={place} onChange={(e) => setPlace(e.target.value)}>
+          <option value="">{tr("All places")}</option>
+          {places.map((b) => (
+            <option key={b.place_id} value={b.place_id}>
+              {b.place_name}
             </option>
           ))}
         </select>

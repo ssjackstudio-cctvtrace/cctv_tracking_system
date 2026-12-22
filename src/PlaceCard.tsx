@@ -1,11 +1,14 @@
-import type { Branch } from './types'
+import type { Place } from './types'
+
+// A place with its company's name (place.company_id → company)
+export type PlaceRow = Place & { company: { company_name: string } | null }
 import { tr, dateLocale } from './i18n'
 
 type Props = {
-  branch: Branch
+  place: PlaceRow
   busy: boolean
-  onManage: (branchId: string) => void
-  onDelete: (branch: Branch) => void
+  onManage: (placeId: string) => void
+  onDelete: (place: PlaceRow) => void
 }
 
 // DD Month YYYY, e.g. 05 March 2026
@@ -34,15 +37,17 @@ function TrashIcon() {
   )
 }
 
-export default function BranchCard({ branch, busy, onManage, onDelete }: Props) {
+export default function PlaceCard({ place, busy, onManage, onDelete }: Props) {
   const rows: { label: string; value: string }[] = [
-    { label: tr('Address'), value: branch.formatted_address },
-    { label: tr('Created'), value: formatDate(branch.created_at) },
+    { label: tr('Type'), value: tr(place.place_type ?? 'Outlet') },
+    { label: tr('Company'), value: place.company?.company_name ?? tr('N/A') },
+    { label: tr('Address'), value: place.formatted_address },
+    { label: tr('Created'), value: formatDate(place.created_at) },
   ]
 
   return (
     <div className="card bc">
-      <h2 className="bc-title">{branch.branch_name}</h2>
+      <h2 className="bc-title">{place.place_name}</h2>
 
       <div className="bc-details">
         {rows.map((r) => (
@@ -55,11 +60,11 @@ export default function BranchCard({ branch, busy, onManage, onDelete }: Props) 
       </div>
 
       <div className="actions">
-        <button className="bc-btn bc-btn-view" disabled={busy} onClick={() => onManage(branch.branch_id)}>
+        <button className="bc-btn bc-btn-view" disabled={busy} onClick={() => onManage(place.place_id)}>
           <EditIcon />
           {tr("View & Edit")}
         </button>
-        <button className="bc-btn bc-btn-delete" disabled={busy} onClick={() => onDelete(branch)}>
+        <button className="bc-btn bc-btn-delete" disabled={busy} onClick={() => onDelete(place)}>
           <TrashIcon />
           {tr("Delete")}
         </button>

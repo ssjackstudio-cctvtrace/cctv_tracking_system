@@ -12,7 +12,7 @@ import DataTable, { Badge } from './Datatable'
 import { supabase } from './lib/supabase'
 import { TABLES, edgeStatusNow, isOnline } from './Usetable'
 import { MATCH_SELECT_FULL, matchedName, matchedNo, recognisedBy, type RecognitionMatch } from './Recognition'
-import type { Branch, Camera, EdgeDevice, Point } from './types'
+import type { Place, Camera, EdgeDevice, Point } from './types'
 import { LiveVideo, type LiveBox, type LiveFrame, type LiveState } from './Livevideo'
 import { AreasEditor, drawPersonBox3d, drawSpace, spaceLines } from './Areaseditor'
 import { REGION_COLORS, floorOrAuto, readFloorAreas, type Calibration, type FloorAreas, type RegionKind } from './space3d'
@@ -43,12 +43,12 @@ const formatEventTime = (iso: string | null) =>
 // How often the camera / edge box details refresh (status, last seen, heartbeat)
 const INFO_REFRESH_MS = 10_000
 
-// One camera with its edge box and the edge box's branch:
-//   select ca.tapo_model, ca.mac_address, ca.ip_address, b.branch_name, ca.stream_path,
+// One camera with its edge box and the edge box's place:
+//   select ca.tapo_model, ca.mac_address, ca.ip_address, b.place_name, ca.stream_path,
 //          ca.last_seen_at, ca.active_status, ed.device_name, ed.last_heartbeat, ed.status
 //   from camera ca
 //   join edge_device ed on ca.edge_device_id = ed.edge_device_id
-//   join branch b on ed.branch_id = b.branch_id
+//   join place b on ed.place_id = b.place_id
 // (edge_device is a left join here, so a camera with no edge box still shows its own card)
 type CameraInfo = Pick<
   Camera,
@@ -56,7 +56,7 @@ type CameraInfo = Pick<
 > & {
   edge_device:
     | (Pick<EdgeDevice, 'device_name' | 'last_heartbeat' | 'status'> & {
-        branch: Pick<Branch, 'branch_name'> | null
+        place: Pick<Place, 'place_name'> | null
       })
     | null
 }
@@ -72,7 +72,7 @@ function useCameraInfo(cameraId: string) {
         .from(TABLES.camera)
         .select(
           'tapo_model, mac_address, ip_address, stream_path, last_seen_at, active_status, ' +
-            'edge_device(device_name, last_heartbeat, status, branch(branch_name))',
+            'edge_device(device_name, last_heartbeat, status, place(place_name))',
         )
         .eq('camera_id', cameraId)
         .maybeSingle()
@@ -474,7 +474,7 @@ type RecordVisit = Pick<TrackRecord['visit'], 'track_id' | 'visit_type' | 'est_g
 
 // staff / member of a recognised visit (null for a Guest)
 type VisitPerson = {
-  staff: { staff_no: string; full_name: string; position: string | null } | null
+  staff: { staff_no: string; full_name: string; role: string | null } | null
   member: { member_no: string; full_name: string } | null
 }
 
@@ -559,14 +559,14 @@ function useCameraEvents<T>(table: string, select: string, cameraId: string, day
 }
 
 // select ca.camera_name, v.track_id, ca.tapo_model, v.visit_type, v.est_gender, v.est_age, v.demographic_score,
-//        s.staff_no, s.full_name, s.position, m.member_no, m.full_name, cc.direction, cc.track_region, cc.confidence, cc.event_time
+//        s.staff_no, s.full_name, s.role, m.member_no, m.full_name, cc.direction, cc.track_region, cc.confidence, cc.event_time
 // from cctv_event cc join camera ca on cc.camera_id = ca.camera_id join visit v on cc.visit_id = v.visit_id
 // left join staff s on v.staff_id = s.staff_id left join member m on v.member_id = m.member_id
 // where cc.camera_id = <this camera> and cc.event_time on <day>
 function CameraCctvEvents({ cameraId, day, reloadKey }: { cameraId: string; day: string; reloadKey: number }) {
   const t = useCameraEvents<CctvEventRow>(
     TABLES.cctvEvent,
-    'cctv_event_id, direction, track_region, confidence, event_time, camera!inner(camera_name, tapo_model), visit!inner(track_id, visit_type, est_gender, est_age, demographic_score, staff(staff_no, full_name, position), member(member_no, full_name))',
+    'cctv_event_id, direction, track_region, confidence, event_time, camera!inner(camera_name, tapo_model), visit!inner(track_id, visit_type, est_gender, est_age, demographic_score, staff(staff_no, full_name, role), member(member_no, full_name))',
     cameraId,
     day,
     reloadKey,
@@ -586,7 +586,7 @@ function CameraCctvEvents({ cameraId, day, reloadKey }: { cameraId: string; day:
         { header: 'Visit type', render: (r) => (r.visit ? <Badge text={r.visit.visit_type} /> : '—') },
         { header: 'Staff No.', render: (r) => r.visit?.staff?.staff_no ?? '-' },
         { header: 'Staff Name', render: (r) => r.visit?.staff?.full_name ?? '-' },
-        { header: 'Position', render: (r) => r.visit?.staff?.position ?? '-' },
+        { header: 'Role', render: (r) => r.visit?.staff?.role ?? '-' },
         { header: 'Member No.', render: (r) => r.visit?.member?.member_no ?? '-' },
         { header: 'Member Name', render: (r) => r.visit?.member?.full_name ?? '-' },
         { header: 'Gender (est.)', render: (r) => tr(r.visit?.est_gender ?? '—') },
@@ -879,7 +879,7 @@ export default function CameraDetails({
     [tr('Tapo Model'), cam.tapo_model ?? '—'],
     [tr('MAC Address'), cam.mac_address ?? '—'],
     [tr('IP Address'), cam.ip_address ?? '—'],
-    [tr('Branch'), edge?.branch?.branch_name ?? '—'],
+    [tr('Place'), edge?.place?.place_name ?? '—'],
     [tr('Stream Path'), cam.stream_path ?? '—'],
     [tr('Last Seen'), formatLongDateTime(cam.last_seen_at)],
     [tr('Camera Status'), <Badge text={cam.active_status} />],

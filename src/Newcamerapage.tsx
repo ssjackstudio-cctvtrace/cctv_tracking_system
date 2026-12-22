@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { TABLES } from './Usetable'
-import type { Branch, Camera } from './types'
+import type { Place, Camera } from './types'
 import { EDGE_COLUMNS, type EdgeDeviceRow } from './Edgedevicepage'
-import './Branches.css'
-import './Newbranch.css'
+import './Places.css'
+import './Newplace.css'
 import './Camera.css'
 import { tr } from './i18n'
 
@@ -34,16 +34,16 @@ export function saveError(message: string, code?: string): string {
 }
 
 type Props = {
-  branches: Branch[] // not used any more: the branch comes from the AI edge box
-  defaultBranchId: string
+  places: Place[] // not used any more: the place comes from the AI edge box
+  defaultPlaceId: string
   onBack: () => void
-  onSaved: (branchId: string, camera: Camera) => void
+  onSaved: (placeId: string, camera: Camera) => void
 }
 
-// Add a camera to an existing branch. Values come from the Tapo app:
+// Add a camera to an existing place. Values come from the Tapo app:
 // camera → ⚙️ Settings → Device Info. The camera's username / password are NOT
 // saved here; they stay in edge/.env on the AI edge box.
-export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Props) {
+export default function NewCameraPage({ defaultPlaceId, onBack, onSaved }: Props) {
   const [edgeDevices, setEdgeDevices] = useState<EdgeDeviceRow[]>([])
   const [edgeChoice, setEdgeChoice] = useState('')
 
@@ -57,13 +57,13 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
   const [notice, setNotice] = useState<Notice | null>(null)
   const [savedEdgeId, setSavedEdgeId] = useState('')
 
-  // The branch is not chosen here: it is the branch of the selected AI edge box
+  // The place is not chosen here: it is the place of the selected AI edge box
   const edge = useMemo(() => edgeDevices.find((d) => d.edge_device_id === edgeChoice), [edgeDevices, edgeChoice])
-  const branchId = edge?.branch_id ?? ''
+  const placeId = edge?.place_id ?? ''
 
-  // All AI edge boxes with their branch:
-  //   select ed.*, b.branch_name from edge_device ed join branch b on ed.branch_id = b.branch_id
-  // First pick: a box in the branch shown on the Camera page, else the first box.
+  // All AI edge boxes with their place:
+  //   select ed.*, b.place_name from edge_device ed join place b on ed.place_id = b.place_id
+  // First pick: a box in the place shown on the Camera page, else the first box.
   useEffect(() => {
     let cancelled = false
     supabase
@@ -78,13 +78,13 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
         }
         const rows = (data ?? []) as unknown as EdgeDeviceRow[]
         setEdgeDevices(rows)
-        const first = rows.find((d) => d.branch_id === defaultBranchId) ?? rows[0]
+        const first = rows.find((d) => d.place_id === defaultPlaceId) ?? rows[0]
         setEdgeChoice(first?.edge_device_id ?? '')
       })
     return () => {
       cancelled = true
     }
-  }, [defaultBranchId])
+  }, [defaultPlaceId])
 
   async function handleSave() {
     const fail = (text: string) => setNotice({ type: 'error', text })
@@ -112,7 +112,7 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
       .insert({
         camera_name,
         active_status: 'Inactive', // the AI edge box sets Active once the camera picture is live
-        edge_device_id, // the camera's branch comes from this edge box
+        edge_device_id, // the camera's place comes from this edge box
         tapo_model: tapoModel.trim() || null,
         mac_address,
         ip_address,
@@ -128,7 +128,7 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
 
     setSavedEdgeId(edge_device_id)
     setNotice({ type: 'success', text: tr("The camera {0} is saved successfully", camera_name) })
-    onSaved(branchId, data as Camera)
+    onSaved(placeId, data as Camera)
   }
 
   const saved = !!savedEdgeId
@@ -181,9 +181,9 @@ export default function NewCameraPage({ defaultBranchId, onBack, onSaved }: Prop
           </label>
 
           <label className="nb-field">
-            <span>{tr("Branch")}</span>
-            <select value={branchId} disabled>
-              <option value={branchId}>{edge?.branch?.branch_name ?? '—'}</option>
+            <span>{tr("Place")}</span>
+            <select value={placeId} disabled>
+              <option value={placeId}>{edge?.place?.place_name ?? '—'}</option>
             </select>
             <small className="nb-hint">{tr("Set by the AI edge box selected.")}</small>
           </label>

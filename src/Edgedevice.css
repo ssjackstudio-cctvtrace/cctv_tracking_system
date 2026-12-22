@@ -1,14 +1,14 @@
-/* AI Edge Device pages (toolbar, cards and grid come from Branches.css) */
+/* AI Edge Device pages (toolbar, cards and grid come from Places.css) */
 
-/* Toolbar: search, branch, status and add button in one row when expanded */
-.ed-toolbar .ed-branch { flex: 0 1 240px; min-width: 0; }
+/* Toolbar: search, place, status and add button in one row when expanded */
+.ed-toolbar .ed-place { flex: 0 1 240px; min-width: 0; }
 .ed-toolbar .ed-statusfilter { flex: 0 0 auto; }
 .ed-add { background: #000; border-color: #000; color: #fff; }
 .ed-add:hover { background: #222; }
 
-/* Collapsed: search (one row), branch (one row), status + add button (one row) */
+/* Collapsed: search (one row), place (one row), status + add button (one row) */
 @media (max-width: 760px) {
-  .ed-toolbar .ed-branch { flex: 1 1 100%; }
+  .ed-toolbar .ed-place { flex: 1 1 100%; }
   .ed-toolbar .ed-statusfilter { flex: 1 1 0; min-width: 0; }
 }
 

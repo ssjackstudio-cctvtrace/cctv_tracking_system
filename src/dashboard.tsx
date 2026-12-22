@@ -3,8 +3,12 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, usePa
 import { supabase } from './lib/supabase'
 import { TABLES } from './Usetable'
 import { MATCH_SELECT_NO, matchedNo, type RecognitionMatch } from './Recognition'
-import BranchesPage from './BranchesPage'
-import EditBranchPage from './Editbranch'
+import PlacesPage from './PlacesPage'
+import EditPlacePage from './Editplace'
+import AdminOverview from './Adminoverview'
+import CompaniesPage from './Companiespage'
+import CompanyFormPage from './Companyform'
+import './Admin.css'
 import CameraPage from './Camerapage'
 import EdgeDevicePage from './Edgedevicepage'
 import { EditEdgeDevicePage, NewEdgeDevicePage } from './Edgedeviceform'
@@ -15,47 +19,76 @@ import StaffPage from './Staffpage'
 import StaffDetailsPage from './Staffdetails'
 import TransactionsPage from './Transactionspage'
 import DataTable, { Badge } from './Datatable'
-import NewBranchPage from './Newbranchpage'
+import NewPlacePage from './Newplacepage'
 import { OPEN_MINUTES, closeMinutes } from './shopHours'
 import { CustomersLineChart, SLOT_MINUTES, type TimelineSlot } from './Cameradetails'
 import logoUrl from './assets/logo.png'
 import './dashboard.css'
 import { LANGS, getLang, setLang, tr, useLang, dateLocale, timeLocale } from './i18n'
 
-// Each sidebar page has its own web address, e.g. /camera
-type PageKey = 'dashboard' | 'branch' | 'camera' | 'edge-device' | 'eventhistory' | 'staff' | 'members' | 'transactions'
+// Each sidebar page has its own web address, e.g. /camera.
+// Place and Staff are in the Admin Panel (/admin/...), for staff with role 'Admin' only.
+type PageKey = 'dashboard' | 'camera' | 'edge-device' | 'eventhistory' | 'members' | 'transactions'
+type AdminKey = 'overview' | 'company' | 'place' | 'staff'
 
 // Titles for sub-pages (the sidebar keeps the parent page highlighted on these)
 const SUB_TITLES: { match: RegExp; title: string }[] = [
-  { match: /^\/branch\/new$/, title: 'Add Branch' },
-  { match: /^\/branch\/[^/]+\/edit$/, title: 'Edit Branch' },
+  { match: /^\/admin\/place\/new$/, title: 'Add Place' },
+  { match: /^\/admin\/place\/[^/]+\/edit$/, title: 'Edit Place' },
+  { match: /^\/admin\/company\/new$/, title: 'New Company' },
+  { match: /^\/admin\/company\/[^/]+\/edit$/, title: 'Edit Company' },
+  { match: /^\/admin\/staff\/new$/, title: 'Add Staff' },
+  { match: /^\/admin\/staff\/[^/]+$/, title: 'Staff Details' },
   { match: /^\/camera\/new$/, title: 'Add Camera' },
   { match: /^\/camera\/[^/]+$/, title: 'Camera Details' },
   { match: /^\/camera\/[^/]+\/edit$/, title: 'Edit Camera' },
   { match: /^\/edge-device\/new$/, title: 'New AI Edge Box' },
   { match: /^\/edge-device\/[^/]+\/edit$/, title: 'Edit AI Edge Box' },
-  { match: /^\/staff\/new$/, title: 'Add Staff' },
-  { match: /^\/staff\/[^/]+$/, title: 'Staff Details' },
   { match: /^\/members\/[^/]+$/, title: 'Member Details' },
 ]
 
 const NAV: { key: PageKey; label: string; icon: ReactNode }[] = [
   { key: 'dashboard', label: 'Dashboard', icon: <path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z" /> },
-  { key: 'branch', label: 'Branch', icon: <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" /> },
   { key: 'edge-device', label: 'AI Edge Device', icon: <path d="M6 6h12v12H6zM9.5 9.5h5v5h-5zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /> },
   { key: 'camera', label: 'Camera', icon: <path d="M3 7h4l2-3h6l2 3h4v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /> },
   { key: 'eventhistory', label: 'Event History', icon: <path d="M13 2 4 14h7l-1 8 9-12h-7z" /> },
-  { key: 'staff', label: 'Staff', icon: <path d="M9 2h6v4H9zM5 4h4M15 4h4v18H5V4M12 14a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 19c.6-1.8 2.2-2.7 4-2.7s3.4.9 4 2.7" /> },
   { key: 'members', label: 'Member', icon: <path d="M3 5h18v14H3zM8 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 16c.5-1.7 1.8-2.5 3-2.5s2.5.8 3 2.5M14 9h4M14 13h4" /> },
   { key: 'transactions', label: 'Transaction', icon: <path d="M3 7h16l-4-4M21 17H5l4 4" /> },
 ]
+
+// Admin Panel menu: /admin (Overview), /admin/company, /admin/place, /admin/staff
+const ADMIN_NAV: { key: AdminKey; label: string; icon: ReactNode }[] = [
+  { key: 'overview', label: 'Overview', icon: <path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z" /> },
+  { key: 'company', label: 'Company', icon: <path d="M4 21V5l8-3v19M12 9h8v12M3 21h18M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2" /> },
+  { key: 'place', label: 'Place', icon: <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" /> },
+  { key: 'staff', label: 'Staff', icon: <path d="M9 2h6v4H9zM5 4h4M15 4h4v18H5V4M12 14a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 19c.6-1.8 2.2-2.7 4-2.7s3.4.9 4 2.7" /> },
+]
+const adminPath = (key: AdminKey) => (key === 'overview' ? '/admin' : `/admin/${key}`)
+
+// Shield with a gear: Admin Panel
+function AdminIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" />
+      <circle cx="12" cy="11" r="2.5" />
+      <path d="M12 7v1.5M12 13.5V15M8 11h1.5M14.5 11H16" />
+    </svg>
+  )
+}
+function BackIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M19 12H5M11 6l-6 6 6 6" />
+    </svg>
+  )
+}
 
 export function Logo() {
   // Decorative: the "JackStudio" name always sits next to it
   return <img className="ds-logo" src={logoUrl} alt="" />
 }
 
-type BranchOption = { branch_id: string; branch_name: string }
+type PlaceOption = { place_id: string; place_name: string }
 type Range = readonly [string, string] | null
 
 type LatestEvent = {
@@ -65,7 +98,7 @@ type LatestEvent = {
   confidence: number
   event_time: string
   camera: { camera_name: string } | null
-  visit: { visit_type: string; est_gender: string; est_age: number | null; branch: { branch_name: string } | null } | null
+  visit: { visit_type: string; est_gender: string; est_age: number | null; place: { place_name: string } | null } | null
 }
 
 type LatestRecognition = {
@@ -74,7 +107,7 @@ type LatestRecognition = {
   result: string
   event_time: string
   camera: { camera_name: string } | null
-  visit: { est_gender: string; est_age: number | null; branch: { branch_name: string } | null } | null
+  visit: { est_gender: string; est_age: number | null; place: { place_name: string } | null } | null
 } & RecognitionMatch // matched by body parts (body_template), a member OR a staff
 
 type Counts = {
@@ -160,17 +193,17 @@ type PersonEvent = {
   } | null
 }
 
-// All cctv_event rows of the branch in the date range, oldest first
+// All cctv_event rows of the place in the date range, oldest first
 // (read in pages of 1,000, up to 50,000 rows)
-async function loadPersonEvents(branch: string, range: Range): Promise<PersonEvent[]> {
+async function loadPersonEvents(place: string, range: Range): Promise<PersonEvent[]> {
   const out: PersonEvent[] = []
   for (let from = 0; from < 50000; from += 1000) {
     let q = supabase
       .from(TABLES.cctvEvent)
       .select(
-        'visit_id, direction, track_region, event_time, camera!inner(edge_device!inner(branch_id)), visit!inner(est_gender, track_id, visit_type, member(full_name), staff(full_name))',
+        'visit_id, direction, track_region, event_time, camera!inner(edge_device!inner(place_id)), visit!inner(est_gender, track_id, visit_type, member(full_name), staff(full_name))',
       )
-    if (branch) q = q.eq('camera.edge_device.branch_id', branch)
+    if (place) q = q.eq('camera.edge_device.place_id', place)
     if (range) q = q.gte('event_time', range[0]).lt('event_time', range[1])
     const { data, error } = await q.order('event_time', { ascending: true }).range(from, from + 999)
     if (error) throw new Error(error.message)
@@ -341,19 +374,19 @@ const fmtStay = (seconds: number) => {
 
 // Average Daily Time Taken: average stay of everyone who finished a stay on the day
 function AverageStay({
-  branchName,
+  placeName,
   seconds,
   count,
   loading,
 }: {
-  branchName: string
+  placeName: string
   seconds: number | null
   count: number | null
   loading: boolean
 }) {
   return (
     <section className="ds-panel ds-avgstay">
-      <h2>{tr("Average Daily Time Taken Customer Staying in")} {branchName || '—'}</h2>
+      <h2>{tr("Average Daily Time Taken Customer Staying in")} {placeName || '—'}</h2>
       <p className="ds-stay-note">
         {tr("Average time from walking in until Passed By, over every customer (Guest / Member) with a finished stay on this day. Staff are not counted.")}
       </p>
@@ -374,12 +407,12 @@ function AverageStay({
 }
 
 // Top 5 Longest Stay: podium for the top 3 (2nd, 1st, 3rd), then 4th and 5th as rows
-function LongestStay({ branchName, stays, loading }: { branchName: string; stays: Stay[] | null; loading: boolean }) {
+function LongestStay({ placeName, stays, loading }: { placeName: string; stays: Stay[] | null; loading: boolean }) {
   const podium = stays ? [stays[1], stays[0], stays[2]] : []
   const places = [2, 1, 3]
   return (
     <section className="ds-panel ds-stay">
-      <h2>{tr("Top 5 Customer Longest Stay in")} {branchName || '—'}</h2>
+      <h2>{tr("Top 5 Customer Longest Stay in")} {placeName || '—'}</h2>
       <p className="ds-stay-note">{tr("Time from walking in (Purchasing / Counter) until Passed By on the Traffic walkway.")}</p>
       {loading && !stays ? (
         <p className="ds-empty">{tr("Loading…")}</p>
@@ -444,11 +477,11 @@ function LongestStay({ branchName, stays, loading }: { branchName: string; stays
 
 // Top 5 Longest Stay for Track Region: like Top 5 Longest Stay, one stay in ONE track region each
 function RegionLongestStay({
-  branchName,
+  placeName,
   stays,
   loading,
 }: {
-  branchName: string
+  placeName: string
   stays: RegionStay[] | null
   loading: boolean
 }) {
@@ -456,7 +489,7 @@ function RegionLongestStay({
   const places = [2, 1, 3]
   return (
     <section className="ds-panel ds-stay">
-      <h2>{tr("Top 5 Customer Longest Stay for Track Region in")} {branchName || '—'}</h2>
+      <h2>{tr("Top 5 Customer Longest Stay for Track Region in")} {placeName || '—'}</h2>
       <p className="ds-stay-note">
         {tr("Time in one track region (Purchasing / Counter): from the record there until the next record of the same track_id.")}
       </p>
@@ -518,50 +551,50 @@ function RegionLongestStay({
   )
 }
 
-// Number of transactions with status 'Dealed' (branch = branch of the matched event's camera's edge box)
-function dealedCount(branch: string, range: Range) {
+// Number of transactions with status 'Dealed' (place = place of the matched event's camera's edge box)
+function dealedCount(place: string, range: Range) {
   let q = supabase
     .from(TABLES.transaction)
-    .select('transaction_id, cctv_event!inner(camera!inner(edge_device!inner(branch_id)))', { count: 'exact', head: true })
+    .select('transaction_id, cctv_event!inner(camera!inner(edge_device!inner(place_id)))', { count: 'exact', head: true })
     .eq('status', 'Dealed')
-  if (branch) q = q.eq('cctv_event.camera.edge_device.branch_id', branch)
+  if (place) q = q.eq('cctv_event.camera.edge_device.place_id', place)
   if (range) q = q.gte('transaction_date', range[0]).lt('transaction_date', range[1])
   return q
 }
 
-// select ca.camera_name, cc.direction, cc.track_region, b.branch_name, cc.confidence, v.visit_type, v.est_gender, v.est_age, cc.event_time
+// select ca.camera_name, cc.direction, cc.track_region, b.place_name, cc.confidence, v.visit_type, v.est_gender, v.est_age, cc.event_time
 // from cctv_event cc join camera ca on cc.camera_id = ca.camera_id join visit v on cc.visit_id = v.visit_id
-// join branch b on v.branch_id = b.branch_id  (latest 50)
-function latestEvents(branch: string, range: Range) {
+// join place b on v.place_id = b.place_id  (latest 50)
+function latestEvents(place: string, range: Range) {
   let q = supabase
     .from(TABLES.cctvEvent)
     .select(
-      'cctv_event_id, direction, track_region, confidence, event_time, camera!inner(camera_name, edge_device!inner(branch_id)), visit!inner(visit_type, est_gender, est_age, branch(branch_name))',
+      'cctv_event_id, direction, track_region, confidence, event_time, camera!inner(camera_name, edge_device!inner(place_id)), visit!inner(visit_type, est_gender, est_age, place(place_name))',
     )
-  if (branch) q = q.eq('camera.edge_device.branch_id', branch)
+  if (place) q = q.eq('camera.edge_device.place_id', place)
   if (range) q = q.gte('event_time', range[0]).lt('event_time', range[1])
   return q.order('event_time', { ascending: false }).limit(50)
 }
 
-// select ca.camera_name, b.branch_name, coalesce(m.member_no, s.staff_no), v.est_gender, v.est_age, re.match_score, re.result, re.event_time
+// select ca.camera_name, b.place_name, coalesce(m.member_no, s.staff_no), v.est_gender, v.est_age, re.match_score, re.result, re.event_time
 // from recognition_event re join camera ca on re.camera_id = ca.camera_id
 // left join body_template bt on re.body_template_id = bt.body_template_id
 // left join member m on bt.member_id = m.member_id left join staff s on bt.staff_id = s.staff_id
-// join visit v on re.visit_id = v.visit_id join branch b on v.branch_id = b.branch_id  (latest 50)
-function latestRecognitions(branch: string, range: Range) {
+// join visit v on re.visit_id = v.visit_id join place b on v.place_id = b.place_id  (latest 50)
+function latestRecognitions(place: string, range: Range) {
   let q = supabase
     .from(TABLES.recognitionEvent)
     .select(
-      'recognition_event_id, match_score, result, event_time, camera!inner(camera_name, edge_device!inner(branch_id)), visit!inner(est_gender, est_age, branch(branch_name)), ' + MATCH_SELECT_NO,
+      'recognition_event_id, match_score, result, event_time, camera!inner(camera_name, edge_device!inner(place_id)), visit!inner(est_gender, est_age, place(place_name)), ' + MATCH_SELECT_NO,
     )
-  if (branch) q = q.eq('camera.edge_device.branch_id', branch)
+  if (place) q = q.eq('camera.edge_device.place_id', place)
   if (range) q = q.gte('event_time', range[0]).lt('event_time', range[1])
   return q.order('event_time', { ascending: false }).limit(50)
 }
 
 function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string) => void }) {
-  const [branches, setBranches] = useState<BranchOption[]>([])
-  const [branch, setBranch] = useState('') // set to the first branch once the branches are loaded
+  const [places, setPlaces] = useState<PlaceOption[]>([])
+  const [place, setPlace] = useState('') // set to the first place once the places are loaded
   // One date (YYYY-MM-DD); starts on today
   const [day, setDay] = useState(todayKey)
 
@@ -588,19 +621,19 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
   const [filterError, setFilterError] = useState('')
   const [error, setError] = useState('')
 
-  // Options for the branch filter (the date range accepts any dates)
+  // Options for the place filter (the date range accepts any dates)
   useEffect(() => {
     let cancelled = false
     Promise.resolve(
-      supabase.from(TABLES.branch).select('branch_id, branch_name').order('branch_name', { ascending: true }),
+      supabase.from(TABLES.place).select('place_id, place_name').order('place_name', { ascending: true }),
     )
       .then((b) => {
         if (cancelled) return
         if (b.error) setFilterError(b.error.message)
         else {
-          const list = (b.data ?? []) as BranchOption[]
-          setBranches(list)
-          if (list.length) setBranch((cur) => cur || list[0].branch_id)
+          const list = (b.data ?? []) as PlaceOption[]
+          setPlaces(list)
+          if (list.length) setPlace((cur) => cur || list[0].place_id)
           else setLoading(false)
         }
       })
@@ -617,14 +650,14 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
 
   // Numbers + latest events, reloaded whenever a filter changes
   useEffect(() => {
-    if (!branch) return // wait until a branch is selected
+    if (!place) return // wait until a place is selected
     let cancelled = false
     setLoading(true)
     setError('')
     const range = dayRange(day)
 
     Promise.all([
-      loadPersonEvents(branch, range).then(
+      loadPersonEvents(place, range).then(
         (rows) => ({ people: countPeople(rows), slots: customerSlots(rows, day), error: null }),
         (err: unknown) => ({
           people: null,
@@ -632,9 +665,9 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
           error: { message: err instanceof Error ? err.message : String(err) },
         }),
       ),
-      dealedCount(branch, range),
-      latestEvents(branch, range),
-      latestRecognitions(branch, range),
+      dealedCount(place, range),
+      latestEvents(place, range),
+      latestRecognitions(place, range),
     ]).then(([peopleRes, dealRes, evRes, recRes]) => {
       if (cancelled) return
       const failed = [peopleRes, dealRes, evRes, recRes].find((r) => r.error)
@@ -662,7 +695,7 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
     return () => {
       cancelled = true
     }
-  }, [branch, day])
+  }, [place, day])
 
   const stats: {
     label: string
@@ -694,13 +727,13 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
   return (
     <>
       <h1>{tr("Dashboard")}</h1>
-      <p className="ds-lead">{tr("Overview of your branches and cameras.")}</p>
+      <p className="ds-lead">{tr("Overview of your places and cameras.")}</p>
 
       <div className="ds-filters">
-        <select aria-label={tr("Filter by branch")} value={branch} onChange={(e) => setBranch(e.target.value)}>
-          {branches.map((b) => (
-            <option key={b.branch_id} value={b.branch_id}>
-              {b.branch_name}
+        <select aria-label={tr("Filter by place")} value={place} onChange={(e) => setPlace(e.target.value)}>
+          {places.map((b) => (
+            <option key={b.place_id} value={b.place_id}>
+              {b.place_name}
             </option>
           ))}
         </select>
@@ -765,12 +798,12 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
 
       <div className="ds-stay-pair">
         <LongestStay
-          branchName={branches.find((b) => b.branch_id === branch)?.branch_name ?? ''}
+          placeName={places.find((b) => b.place_id === place)?.place_name ?? ''}
           stays={longest}
           loading={loading}
         />
         <AverageStay
-          branchName={branches.find((b) => b.branch_id === branch)?.branch_name ?? ''}
+          placeName={places.find((b) => b.place_id === place)?.place_name ?? ''}
           seconds={averageStay?.seconds ?? null}
           count={averageStay?.count ?? null}
           loading={loading}
@@ -779,7 +812,7 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
 
       {/* Below both panels above (side by side when the sidebar is expanded, one under the other when collapsed) */}
       <RegionLongestStay
-        branchName={branches.find((b) => b.branch_id === branch)?.branch_name ?? ''}
+        placeName={places.find((b) => b.place_id === place)?.place_name ?? ''}
         stays={regionLongest}
         loading={loading}
       />
@@ -813,7 +846,7 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
                 { header: 'Camera', render: (r) => r.camera?.camera_name ?? '—' },
                 { header: 'Direction', render: (r) => <Badge text={r.direction} /> },
                 { header: 'Track region', render: (r) => tr(r.track_region ?? '—') },
-                { header: 'Branch', render: (r) => r.visit?.branch?.branch_name ?? '—' },
+                { header: 'Place', render: (r) => r.visit?.place?.place_name ?? '—' },
                 { header: 'Confidence', render: (r) => `${Number(r.confidence).toFixed(2)}%` },
                 { header: 'Visit type', render: (r) => (r.visit ? <Badge text={r.visit.visit_type} /> : '—') },
                 { header: 'Gender (est.)', render: (r) => tr(r.visit?.est_gender ?? '—') },
@@ -831,7 +864,7 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
               rowKey={(r) => r.recognition_event_id}
               columns={[
                 { header: 'Camera', render: (r) => r.camera?.camera_name ?? '—' },
-                { header: 'Branch', render: (r) => r.visit?.branch?.branch_name ?? '—' },
+                { header: 'Place', render: (r) => r.visit?.place?.place_name ?? '—' },
                 { header: 'Member / Staff no.', render: (r) => matchedNo(r) },
                 { header: 'Gender (est.)', render: (r) => tr(r.visit?.est_gender ?? '—') },
                 { header: 'Age (est.)', render: (r) => r.visit?.est_age ?? '—' },
@@ -847,12 +880,12 @@ function Overview({ onMoreEvents }: { onMoreEvents: (tab: EventTab, day: string)
   )
 }
 
-// /branch/:branchId/edit
-function EditBranchRoute() {
-  const { branchId } = useParams()
+// /place/:placeId/edit
+function EditPlaceRoute() {
+  const { placeId } = useParams()
   const navigate = useNavigate()
-  if (!branchId) return <Navigate to="/branch" replace />
-  return <EditBranchPage branchId={branchId} onBack={() => navigate('/branch')} />
+  if (!placeId) return <Navigate to="/admin/place" replace />
+  return <EditPlacePage placeId={placeId} onBack={() => navigate('/admin/place')} />
 }
 
 // /edge-device/:edgeDeviceId/edit
@@ -863,12 +896,20 @@ function EditEdgeDeviceRoute() {
   return <EditEdgeDevicePage edgeDeviceId={edgeDeviceId} onBack={() => navigate('/edge-device')} />
 }
 
-// /staff/:staffId
+// /admin/staff/:staffId
 function StaffDetailsRoute() {
   const { staffId } = useParams()
   const navigate = useNavigate()
-  if (!staffId) return <Navigate to="/staff" replace />
-  return <StaffDetailsPage staffId={staffId} onBack={() => navigate('/staff')} />
+  if (!staffId) return <Navigate to="/admin/staff" replace />
+  return <StaffDetailsPage staffId={staffId} onBack={() => navigate('/admin/staff')} />
+}
+
+// /admin/company/:companyId/edit
+function EditCompanyRoute() {
+  const { companyId } = useParams()
+  const navigate = useNavigate()
+  if (!companyId) return <Navigate to="/admin/company" replace />
+  return <CompanyFormPage key={companyId} companyId={companyId} onBack={() => navigate('/admin/company')} />
 }
 
 // /members/:memberId
@@ -905,14 +946,19 @@ function LiveClock() {
   return <time className="ds-clock" dateTime={now.toISOString()}>{text}</time>
 }
 
-type DashboardProps = { adminName: string; onSignOut: () => void }
+// userName: the signed-in username; isAdmin: staff.role is 'Admin' (Admin Panel shown)
+type DashboardProps = { userName: string; isAdmin: boolean; onSignOut: () => void }
 
-export default function Dashboard({ adminName, onSignOut }: DashboardProps) {
+export default function Dashboard({ userName, isAdmin, onSignOut }: DashboardProps) {
   const lang = useLang() // English / 中文 / Melayu: the whole page redraws when it changes
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const section = pathname.split('/')[1] || 'dashboard'
+  // Admin Panel pages (/admin/...): the sidebar shows the Admin Panel menu instead
+  const inAdmin = isAdmin && section === 'admin'
+  const adminSection = pathname.split('/')[2] || 'overview'
   const activeNav = (NAV.some((n) => n.key === section) ? section : 'dashboard') as PageKey
+  const activeAdmin = (ADMIN_NAV.some((n) => n.key === adminSection) ? adminSection : 'overview') as AdminKey
 
   const mainRef = useRef<HTMLElement>(null)
   const [sideOpen, setSideOpen] = useState(true) // sidebar starts shown
@@ -995,9 +1041,11 @@ export default function Dashboard({ adminName, onSignOut }: DashboardProps) {
   }, [sideOpen])
 
   useEffect(() => {
-    const label = SUB_TITLES.find((t) => t.match.test(pathname))?.title ?? NAV.find((n) => n.key === activeNav)?.label
+    const label =
+      SUB_TITLES.find((t) => t.match.test(pathname))?.title ??
+      (inAdmin ? ADMIN_NAV.find((n) => n.key === activeAdmin)?.label : NAV.find((n) => n.key === activeNav)?.label)
     document.title = label ? tr("{0} | Physical Retail Tracking System", tr(label)) : tr('Physical Retail Tracking System')
-  }, [pathname, activeNav, lang])
+  }, [pathname, activeNav, activeAdmin, inAdmin, lang])
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 })
@@ -1031,21 +1079,51 @@ export default function Dashboard({ adminName, onSignOut }: DashboardProps) {
           </button>
         </div>
 
-        <nav className="ds-nav" id="ds-nav" aria-label={tr("Main")}>
-          {NAV.map((n) => (
-            <NavLink
-              key={n.key}
-              to={`/${n.key}`}
-              className={activeNav === n.key ? 'active' : ''}
-              aria-current={activeNav === n.key ? 'page' : undefined}
-              aria-label={tr(n.label)}
-              title={sideOpen ? undefined : tr(n.label)} // name on hover when only the icon shows
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">{n.icon}</svg>
-              <span className="ds-nav-label">{tr(n.label)}</span>
-            </NavLink>
-          ))}
+        {inAdmin && <div className="ds-nav-heading">{tr('Admin Panel')}</div>}
+        <nav className="ds-nav" id="ds-nav" aria-label={inAdmin ? tr('Admin Panel') : tr("Main")}>
+          {inAdmin
+            ? ADMIN_NAV.map((n) => (
+                <NavLink
+                  key={n.key}
+                  to={adminPath(n.key)}
+                  end={n.key === 'overview'}
+                  className={activeAdmin === n.key ? 'active' : ''}
+                  aria-current={activeAdmin === n.key ? 'page' : undefined}
+                  aria-label={tr(n.label)}
+                  title={sideOpen ? undefined : tr(n.label)}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">{n.icon}</svg>
+                  <span className="ds-nav-label">{tr(n.label)}</span>
+                </NavLink>
+              ))
+            : NAV.map((n) => (
+                <NavLink
+                  key={n.key}
+                  to={`/${n.key}`}
+                  className={activeNav === n.key ? 'active' : ''}
+                  aria-current={activeNav === n.key ? 'page' : undefined}
+                  aria-label={tr(n.label)}
+                  title={sideOpen ? undefined : tr(n.label)} // name on hover when only the icon shows
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">{n.icon}</svg>
+                  <span className="ds-nav-label">{tr(n.label)}</span>
+                </NavLink>
+              ))}
         </nav>
+
+        {/* Admin Panel (staff with role 'Admin' only), bottom right above the language buttons */}
+        {isAdmin &&
+          (inAdmin ? (
+            <Link className="ds-admin-btn" to="/dashboard" aria-label={tr('Back to Dashboard')} title={tr('Back to Dashboard')}>
+              <BackIcon />
+              <span className="ds-admin-label">{tr('Back to Dashboard')}</span>
+            </Link>
+          ) : (
+            <Link className="ds-admin-btn" to="/admin" aria-label={tr('Admin Panel')} title={tr('Admin Panel')}>
+              <AdminIcon />
+              <span className="ds-admin-label">{tr('Admin Panel')}</span>
+            </Link>
+          ))}
 
         <div className="ds-lang" role="group" aria-label={tr('Language')}>
           <span className="ds-lang-title">{tr('Language')}</span>
@@ -1070,7 +1148,7 @@ export default function Dashboard({ adminName, onSignOut }: DashboardProps) {
         <LiveClock />
 
         <div className="ds-account">
-          <span className="ds-account-name" title={adminName}>{adminName}</span>
+          <span className="ds-account-name" title={userName}>{userName}</span>
           <button type="button" className="ds-signout" onClick={onSignOut}>
             {tr("Sign out")}
           </button>
@@ -1090,17 +1168,6 @@ export default function Dashboard({ adminName, onSignOut }: DashboardProps) {
               />
             }
           />
-          <Route
-            path="/branch"
-            element={
-              <BranchesPage
-                onAdd={() => navigate('/branch/new')}
-                onManage={(id) => navigate(`/branch/${id}/edit`)}
-              />
-            }
-          />
-          <Route path="/branch/new" element={<NewBranchPage onBack={() => navigate('/branch')} />} />
-          <Route path="/branch/:branchId/edit" element={<EditBranchRoute />} />
           <Route path="/camera/*" element={<CameraPage />} />
           <Route
             path="/edge-device"
@@ -1114,20 +1181,57 @@ export default function Dashboard({ adminName, onSignOut }: DashboardProps) {
           <Route path="/edge-device/new" element={<NewEdgeDevicePage onBack={() => navigate('/edge-device')} />} />
           <Route path="/edge-device/:edgeDeviceId/edit" element={<EditEdgeDeviceRoute />} />
           <Route path="/eventhistory" element={<EventsRoute />} />
-          <Route
-            path="/staff"
-            element={<StaffPage onView={(id) => navigate(`/staff/${id}`)} onAdd={() => navigate('/staff/new')} />}
-          />
-          <Route
-            path="/staff/new"
-            element={
-              <StaffDetailsPage
-                onBack={() => navigate('/staff')}
-                onCreated={(id) => navigate(`/staff/${id}`, { replace: true })}
+          {/* Admin Panel: role 'Admin' only (others are sent to the dashboard) */}
+          {isAdmin ? (
+            <>
+              <Route path="/admin" element={<AdminOverview onOpen={(k) => navigate(adminPath(k))} />} />
+              <Route
+                path="/admin/company"
+                element={
+                  <CompaniesPage
+                    onAdd={() => navigate('/admin/company/new')}
+                    onEdit={(id) => navigate(`/admin/company/${id}/edit`)}
+                  />
+                }
               />
-            }
-          />
-          <Route path="/staff/:staffId" element={<StaffDetailsRoute />} />
+              <Route path="/admin/company/new" element={<CompanyFormPage onBack={() => navigate('/admin/company')} />} />
+              <Route path="/admin/company/:companyId/edit" element={<EditCompanyRoute />} />
+              <Route
+                path="/admin/place"
+                element={
+                  <PlacesPage
+                    onAdd={() => navigate('/admin/place/new')}
+                    onManage={(id) => navigate(`/admin/place/${id}/edit`)}
+                  />
+                }
+              />
+              <Route path="/admin/place/new" element={<NewPlacePage onBack={() => navigate('/admin/place')} />} />
+              <Route path="/admin/place/:placeId/edit" element={<EditPlaceRoute />} />
+              <Route
+                path="/admin/staff"
+                element={
+                  <StaffPage onView={(id) => navigate(`/admin/staff/${id}`)} onAdd={() => navigate('/admin/staff/new')} />
+                }
+              />
+              <Route
+                path="/admin/staff/new"
+                element={
+                  <StaffDetailsPage
+                    onBack={() => navigate('/admin/staff')}
+                    onCreated={(id) => navigate(`/admin/staff/${id}`, { replace: true })}
+                  />
+                }
+              />
+              <Route path="/admin/staff/:staffId" element={<StaffDetailsRoute />} />
+              <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
+            </>
+          ) : (
+            <Route path="/admin/*" element={<Navigate to="/dashboard" replace />} />
+          )}
+          {/* Old addresses of Place and Staff */}
+          <Route path="/place/*" element={<Navigate to={isAdmin ? '/admin/place' : '/dashboard'} replace />} />
+          <Route path="/branch/*" element={<Navigate to={isAdmin ? '/admin/place' : '/dashboard'} replace />} />
+          <Route path="/staff/*" element={<Navigate to={isAdmin ? '/admin/staff' : '/dashboard'} replace />} />
           <Route path="/members" element={<MemberPage onView={(id) => navigate(`/members/${id}`)} />} />
           <Route path="/members/:memberId" element={<MemberDetailsRoute />} />
           <Route path="/transactions" element={<TransactionsPage />} />

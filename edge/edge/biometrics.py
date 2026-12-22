@@ -55,10 +55,10 @@ and which body PARTS are in the photo: Head, Upper body, Lower body, Feet.
    Staff are recognised ONLY like this (biometric photos + live samples) or named
    by an admin on the website (Suspicious same person / Staff review). There is no
    Staff zone: where someone stands never makes them a staff.
-6. Who may be recognised: only staff of THIS edge box's branch, and when the website
+6. Who may be recognised: only staff of THIS edge box's place, and when the website
    has ticked "On duty today" for some of them (table staff_duty, Camera page →
    Suspicious same person → Staff tab), only those. Nobody ticked: every Active staff
-   of the branch (as before).
+   of the place (as before).
 
 The 914 numbers of one part = body re-identification model on the part (768,
 OpenCV Zoo YoutuReID; zeros when the model is missing) + clothes / skin / hair
@@ -402,8 +402,8 @@ class BodyMatcher(threading.Thread):
         self.supa, self.insert, self.update = supa, insert, update
         self.registry = registry  # visitors.VisitorRegistry: one staff = one person
         self._doubt: dict[str, int] = {}  # visit_id → looks in a row that do not match its staff
-        self.edge_device_id = edge_device_id  # its branch's staff only
-        self._branch: str | None = None
+        self.edge_device_id = edge_device_id  # its place's staff only
+        self._place: str | None = None
         # parts that do NOT tell staff apart (the uniform): every part but BODY_ID_PARTS
         self._shared: frozenset[str] = frozenset(PARTS) - ID_PARTS
         self._id_logged = False
@@ -489,22 +489,22 @@ class BodyMatcher(threading.Thread):
                 return rows
             offset += 1000
 
-    def _branch_id(self) -> str | None:
-        """Branch of this edge box (edge_device.branch_id), looked up once."""
-        if self._branch is None and self.edge_device_id:
-            rows = self.supa.select("edge_device", "branch_id", edge_device_id=f"eq.{self.edge_device_id}")
-            self._branch = rows[0].get("branch_id") if rows else None
-        return self._branch
+    def _place_id(self) -> str | None:
+        """Place of this edge box (edge_device.place_id), looked up once."""
+        if self._place is None and self.edge_device_id:
+            rows = self.supa.select("edge_device", "place_id", edge_device_id=f"eq.{self.edge_device_id}")
+            self._place = rows[0].get("place_id") if rows else None
+        return self._place
 
-    def _on_duty(self, branch: str | None) -> set[str]:
-        """staff_ids ticked "On duty today" for this branch (empty: nobody ticked, or no staff_duty table)."""
-        if not branch:
+    def _on_duty(self, place: str | None) -> set[str]:
+        """staff_ids ticked "On duty today" for this place (empty: nobody ticked, or no staff_duty table)."""
+        if not place:
             return set()
         today = datetime.now(MYT).date().isoformat()
         try:
-            rows = self.supa.select("staff_duty", "staff_id", branch_id=f"eq.{branch}", duty_date=f"eq.{today}")
+            rows = self.supa.select("staff_duty", "staff_id", place_id=f"eq.{place}", duty_date=f"eq.{today}")
         except SupabaseError as exc:
-            note = f"staff_duty not readable ({exc}): every staff of the branch may be recognised"
+            note = f"staff_duty not readable ({exc}): every staff of the place may be recognised"
             if note != self._duty_note:
                 log.warning("%s. Run supabase/staff_duty.sql", note)
                 self._duty_note = note
@@ -513,15 +513,15 @@ class BodyMatcher(threading.Thread):
 
     def refresh(self) -> None:
         # Only Active staff / members with PDPA consent (resigned staff never match);
-        # staff: only of this edge box's branch
-        branch = self._branch_id()
+        # staff: only of this edge box's place
+        place = self._place_id()
         staff_filter = {"status": "eq.Active", "consent_pdpa": "is.true"}
-        if branch:
-            staff_filter["branch_id"] = f"eq.{branch}"
+        if place:
+            staff_filter["place_id"] = f"eq.{place}"
         staff = {s["staff_id"]: s for s in self._select_all(
             "staff", "staff_id,staff_no,full_name,resigned_at", **staff_filter)
             if not s.get("resigned_at")}
-        on_duty = self._on_duty(branch)
+        on_duty = self._on_duty(place)
         members = {m["member_id"]: m for m in self._select_all(
             "member", "member_id,member_no,full_name", status="eq.Active", consent_pdpa="is.true")}
         # the person of a template comes from its photo
@@ -570,7 +570,7 @@ class BodyMatcher(threading.Thread):
         if on_duty:
             people = {k: p for k, p in people.items() if p.kind != "Staff" or p.person_id in on_duty}
         duty_note = ("on duty today: " + ", ".join(sorted(p.label for p in people.values() if p.kind == "Staff"))
-                     if on_duty else "nobody ticked on duty today: every staff of the branch")
+                     if on_duty else "nobody ticked on duty today: every staff of the place")
         if duty_note != self._duty_note:
             log.info("Body recognition, staff %s", duty_note)
             self._duty_note = duty_note

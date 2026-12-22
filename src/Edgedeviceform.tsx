@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { TABLES } from './Usetable'
-import type { Branch } from './types'
+import type { Place } from './types'
 import { CrossIcon, EDGE_COLUMNS, TickIcon, formatDate, type EdgeDeviceRow } from './Edgedevicepage'
-import './Branches.css'
-import './Newbranch.css'
+import './Places.css'
+import './Newplace.css'
 import './Edgedevice.css'
 import { tr } from './i18n'
 
-type BranchOption = Pick<Branch, 'branch_id' | 'branch_name'>
+type PlaceOption = Pick<Place, 'place_id' | 'place_name'>
 type Notice = { type: 'success' | 'error'; text: string }
 
 function ArrowLeftIcon() {
@@ -35,40 +35,40 @@ function saveError(message: string, code?: string): string {
   return message
 }
 
-function useBranches() {
-  const [branches, setBranches] = useState<BranchOption[]>([])
+function usePlaces() {
+  const [places, setPlaces] = useState<PlaceOption[]>([])
   const [error, setError] = useState('')
   useEffect(() => {
     let cancelled = false
     supabase
-      .from(TABLES.branch)
-      .select('branch_id, branch_name')
-      .order('branch_name', { ascending: true })
+      .from(TABLES.place)
+      .select('place_id, place_name')
+      .order('place_name', { ascending: true })
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) setError(error.message)
-        else setBranches((data ?? []) as BranchOption[])
+        else setPlaces((data ?? []) as PlaceOption[])
       })
     return () => {
       cancelled = true
     }
   }, [])
-  return { branches, error }
+  return { places, error }
 }
 
 type FieldsProps = {
   name: string
   setName: (v: string) => void
-  branchId: string
-  setBranchId: (v: string) => void
-  branches: BranchOption[]
+  placeId: string
+  setPlaceId: (v: string) => void
+  places: PlaceOption[]
   status: string
   lastHeartbeat: string
   createdAt: string
 }
 
-// Device Name + Branch can be changed; Status, Last heartbeat and Created at are set automatically
-function EdgeFields({ name, setName, branchId, setBranchId, branches, status, lastHeartbeat, createdAt }: FieldsProps) {
+// Device Name + Place can be changed; Status, Last heartbeat and Created at are set automatically
+function EdgeFields({ name, setName, placeId, setPlaceId, places, status, lastHeartbeat, createdAt }: FieldsProps) {
   return (
     <section className="ds-panel nb-panel ed-form">
       <div className="nb-grid">
@@ -78,12 +78,12 @@ function EdgeFields({ name, setName, branchId, setBranchId, branches, status, la
         </label>
 
         <label className="nb-field">
-          <span>{tr("Branch")}</span>
-          <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-            {branches.length === 0 && <option value="">{tr("No branches yet")}</option>}
-            {branches.map((b) => (
-              <option key={b.branch_id} value={b.branch_id}>
-                {b.branch_name}
+          <span>{tr("Place")}</span>
+          <select value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
+            {places.length === 0 && <option value="">{tr("No places yet")}</option>}
+            {places.map((b) => (
+              <option key={b.place_id} value={b.place_id}>
+                {b.place_name}
               </option>
             ))}
           </select>
@@ -131,29 +131,29 @@ function BackButton({ onBack }: { onBack: () => void }) {
 
 // ---------- New AI Edge Box ----------
 export function NewEdgeDevicePage({ onBack }: { onBack: () => void }) {
-  const { branches, error: branchError } = useBranches()
+  const { places, error: placeError } = usePlaces()
   const [name, setName] = useState('')
-  const [branchId, setBranchId] = useState('')
+  const [placeId, setPlaceId] = useState('')
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
 
-  // First branch selected once the list arrives
+  // First place selected once the list arrives
   useEffect(() => {
-    if (!branchId && branches.length) setBranchId(branches[0].branch_id)
-  }, [branches, branchId])
+    if (!placeId && places.length) setPlaceId(places[0].place_id)
+  }, [places, placeId])
 
   async function handleSave() {
     const device_name = name.trim()
     const fail = (text: string) => setNotice({ type: 'error', text })
     setNotice(null)
     if (!device_name) return fail(tr('Enter the device name.'))
-    if (!branchId) return fail(tr('Choose the branch.'))
+    if (!placeId) return fail(tr('Choose the place.'))
 
     setSaving(true)
     // status, last_heartbeat and created_at keep their column defaults
     const { data, error } = await supabase
       .from(TABLES.edgeDevice)
-      .insert({ device_name, branch_id: branchId })
+      .insert({ device_name, place_id: placeId })
       .select('edge_device_id')
       .single()
     setSaving(false)
@@ -173,24 +173,24 @@ export function NewEdgeDevicePage({ onBack }: { onBack: () => void }) {
         <EdgeTitleIcon />
         {tr("New AI Edge Box")}
       </h1>
-      <p className="ds-lead">{tr("Add the AI edge box that reads the cameras of a branch.")}</p>
+      <p className="ds-lead">{tr("Add the AI edge box that reads the cameras of a place.")}</p>
 
       <NoticeBar notice={notice} />
-      {branchError && <p className="ds-error">{tr("Failed to load branches:")} {branchError}</p>}
+      {placeError && <p className="ds-error">{tr("Failed to load places:")} {placeError}</p>}
 
       <EdgeFields
         name={name}
         setName={setName}
-        branchId={branchId}
-        setBranchId={setBranchId}
-        branches={branches}
+        placeId={placeId}
+        setPlaceId={setPlaceId}
+        places={places}
         status="Offline"
         lastHeartbeat="—"
         createdAt={formatDate(new Date().toISOString())}
       />
 
       <div className="nb-footer">
-        <button type="button" className="nb-save" disabled={saving || branches.length === 0} onClick={handleSave}>
+        <button type="button" className="nb-save" disabled={saving || places.length === 0} onClick={handleSave}>
           {saving ? tr('Saving…') : tr('Save AI Edge Box')}
         </button>
       </div>
@@ -200,12 +200,12 @@ export function NewEdgeDevicePage({ onBack }: { onBack: () => void }) {
 
 // ---------- Edit AI Edge Box ----------
 export function EditEdgeDevicePage({ edgeDeviceId, onBack }: { edgeDeviceId: string; onBack: () => void }) {
-  const { branches, error: branchError } = useBranches()
+  const { places, error: placeError } = usePlaces()
   const [device, setDevice] = useState<EdgeDeviceRow | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [name, setName] = useState('')
-  const [branchId, setBranchId] = useState('')
+  const [placeId, setPlaceId] = useState('')
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
 
@@ -225,7 +225,7 @@ export function EditEdgeDevicePage({ edgeDeviceId, onBack }: { edgeDeviceId: str
           const row = data as unknown as EdgeDeviceRow
           setDevice(row)
           setName(row.device_name)
-          setBranchId(row.branch_id)
+          setPlaceId(row.place_id)
         }
         setLoading(false)
       })
@@ -240,12 +240,12 @@ export function EditEdgeDevicePage({ edgeDeviceId, onBack }: { edgeDeviceId: str
     const fail = (text: string) => setNotice({ type: 'error', text })
     setNotice(null)
     if (!device_name) return fail(tr('Enter the device name.'))
-    if (!branchId) return fail(tr('Choose the branch.'))
+    if (!placeId) return fail(tr('Choose the place.'))
 
     setSaving(true)
     const { data, error } = await supabase
       .from(TABLES.edgeDevice)
-      .update({ device_name, branch_id: branchId })
+      .update({ device_name, place_id: placeId })
       .eq('edge_device_id', device.edge_device_id)
       .select(EDGE_COLUMNS)
     setSaving(false)
@@ -271,10 +271,10 @@ export function EditEdgeDevicePage({ edgeDeviceId, onBack }: { edgeDeviceId: str
         <EdgeTitleIcon edit />
         {tr("Edit AI Edge Box")}
       </h1>
-      <p className="ds-lead">{tr("Change the device name or move the AI edge box to another branch.")}</p>
+      <p className="ds-lead">{tr("Change the device name or move the AI edge box to another place.")}</p>
 
       <NoticeBar notice={notice} />
-      {branchError && <p className="ds-error">{tr("Failed to load branches:")} {branchError}</p>}
+      {placeError && <p className="ds-error">{tr("Failed to load places:")} {placeError}</p>}
       {loading && <p className="ds-empty">{tr("Loading…")}</p>}
       {loadError && <p className="ds-error">{tr("Failed to load the AI edge box:")} {loadError}</p>}
 
@@ -283,9 +283,9 @@ export function EditEdgeDevicePage({ edgeDeviceId, onBack }: { edgeDeviceId: str
           <EdgeFields
             name={name}
             setName={setName}
-            branchId={branchId}
-            setBranchId={setBranchId}
-            branches={branches}
+            placeId={placeId}
+            setPlaceId={setPlaceId}
+            places={places}
             status={device.status}
             lastHeartbeat={formatDate(device.last_heartbeat)}
             createdAt={formatDate(device.created_at)}

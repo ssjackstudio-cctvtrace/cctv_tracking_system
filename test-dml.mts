@@ -16,9 +16,9 @@ const supabase = createClient(url, secretKey, {
 
 // ---------------- INSERT (disabled) ----------------
 // const { data, error } = await supabase
-//   .from('branch')
+//   .from('place')
 //   .insert({
-//     branch_name: 'TEST Branch',
+//     place_name: 'TEST Place',
 //     formatted_address: 'Jalan Test, 50000 Kuala Lumpur, Malaysia',
 //     postal_code: '50000',
 //     city: 'Kuala Lumpur',
@@ -41,7 +41,7 @@ const supabase = createClient(url, secretKey, {
 
 // ---------------- UPDATE ----------------
 const { data, error } = await supabase
-  .from('branch')
+  .from('place')
   .update({
     formatted_address: 'Jalan Updated, 50450 Kuala Lumpur, Malaysia',
     postal_code: '50450',
@@ -49,7 +49,7 @@ const { data, error } = await supabase
     longitude: 101.6953,
     created_at: new Date().toISOString(), // current time (UTC)
   })
-  .eq('branch_name', 'TEST Branch') // filter: which row(s) to update
+  .eq('place_name', 'TEST Place') // filter: which row(s) to update
   .select()
   .single()
 

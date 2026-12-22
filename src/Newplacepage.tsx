@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { supabase } from './lib/supabase'
-import './Branches.css'
-import './Newbranch.css'
+import './Places.css'
+import './Newplace.css'
 import { tr } from './i18n'
+import PlaceTypeCompanyFields from './Placefields'
+import type { PlaceType } from './types'
 
 const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined
 // Advanced markers need a map ID. DEMO_MAP_ID works for development;
@@ -35,13 +37,13 @@ function loadGoogleMaps(): Promise<void> {
   return mapsLoader
 }
 
-// Map marker: a dot with the branch name above it
+// Map marker: a dot with the place name above it
 function pinContent(name: string) {
   const wrap = document.createElement('div')
   wrap.className = 'nb-pin'
   const label = document.createElement('span')
   label.className = 'nb-pin-label'
-  label.textContent = name.trim() || tr('New branch')
+  label.textContent = name.trim() || tr('New place')
   const dot = document.createElement('span')
   dot.className = 'nb-pin-dot'
   wrap.append(label, dot)
@@ -104,7 +106,7 @@ function ArrowLeftIcon() {
   )
 }
 
-function BranchPlusIcon() {
+function PlacePlusIcon() {
   return (
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M3 21h11M5 21V7l7-4 7 4v5M9 21v-6h4v6" />
@@ -131,8 +133,10 @@ function CrossIcon() {
   )
 }
 
-export default function NewBranchPage({ onBack }: { onBack: () => void }) {
+export default function NewPlacePage({ onBack }: { onBack: () => void }) {
   const [name, setName] = useState('')
+  const [placeType, setPlaceType] = useState<PlaceType>('Outlet')
+  const [companyId, setCompanyId] = useState('')
   const [details, setDetails] = useState<Details>(EMPTY)
   const [createdAt, setCreatedAt] = useState(todayStr)
   const [saving, setSaving] = useState(false)
@@ -146,7 +150,7 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
   const markerRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null)
   const nameRef = useRef('')
 
-  // Keep the marker label in sync with the branch name
+  // Keep the marker label in sync with the place name
   useEffect(() => {
     nameRef.current = name
     if (markerRef.current) markerRef.current.content = pinContent(name)
@@ -237,7 +241,7 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
     }
   }, [])
 
-  // After a successful save, go back to the branch list
+  // After a successful save, go back to the place list
   useEffect(() => {
     if (!saved) return
     const t = setTimeout(onBack, 1500)
@@ -250,12 +254,12 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
 
   async function handleSave() {
     setNotice(null)
-    const branch_name = name.trim()
+    const place_name = name.trim()
     const postal_code = details.postal_code.trim()
     const city = details.city.trim()
     const state = details.state.trim()
 
-    if (!branch_name) return fail(tr('Enter the branch name.'))
+    if (!place_name) return fail(tr('Enter the place name.'))
     if (details.latitude === null || details.longitude === null || !fullAddress)
       return fail(tr('Search for the address and pick it from the list.'))
     if (!postal_code || !city || !state)
@@ -267,8 +271,10 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
       createdAt === todayStr() ? new Date().toISOString() : new Date(`${createdAt}T00:00:00`).toISOString()
 
     setSaving(true)
-    const { error } = await supabase.from('branch').insert({
-      branch_name,
+    const { error } = await supabase.from('place').insert({
+      place_name,
+      place_type: placeType,
+      company_id: companyId || null,
       house_unit: orNull(details.house_unit),
       street: orNull(details.street),
       township: orNull(details.township),
@@ -284,10 +290,10 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
     })
     setSaving(false)
 
-    if (error) return fail(tr("Failed to save the branch {0}: {1}", branch_name, error.message))
+    if (error) return fail(tr("Failed to save the place {0}: {1}", place_name, error.message))
 
     setSaved(true)
-    setNotice({ type: 'success', text: tr("The branch {0} is saved successfully", branch_name) })
+    setNotice({ type: 'success', text: tr("The place {0} is saved successfully", place_name) })
   }
 
   const setText = (key: TextKey) => (e: ChangeEvent<HTMLInputElement>) =>
@@ -297,12 +303,12 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
     <>
       <button type="button" className="bc-btn nb-back" onClick={onBack}>
         <ArrowLeftIcon />
-        {tr("Back to Branch Menu")}
+        {tr("Back to Place Menu")}
       </button>
 
       <h1 className="nb-title">
-        <BranchPlusIcon />
-        {tr("New Branch")}
+        <PlacePlusIcon />
+        {tr("New Place")}
       </h1>
       <p className="ds-lead">{tr("Search the address and the details are filled in for you.")}</p>
 
@@ -315,9 +321,18 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
 
       <section className="ds-panel nb-panel">
         <label className="nb-field">
-          <span>{tr("Branch name")}</span>
+          <span>{tr("Place name")}</span>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("e.g. Jack Studio Shah Alam")} />
         </label>
+
+        <div className="nb-grid">
+          <PlaceTypeCompanyFields
+            placeType={placeType}
+            setPlaceType={setPlaceType}
+            companyId={companyId}
+            setCompanyId={setCompanyId}
+          />
+        </div>
 
         <div className="nb-field">
           <span>{tr("Address")}</span>
@@ -370,7 +385,7 @@ export default function NewBranchPage({ onBack }: { onBack: () => void }) {
 
       <div className="nb-footer">
         <button type="button" className="nb-save" disabled={saving || saved} onClick={handleSave}>
-          {saving ? tr('Saving…') : tr('Save branch')}
+          {saving ? tr('Saving…') : tr('Save place')}
         </button>
       </div>
     </>

@@ -3,11 +3,15 @@ import { setAdminToken, supabase } from './lib/supabase'
 import Dashboard from './dashboard'
 import LoginPage from './Loginpage'
 import StartPage from './Startpage'
+import RegisterPage from './Registerpage'
 import './Login.css'
 import { tr, useLang } from './i18n'
 
-const TOKEN_KEY = 'cctv_admin_token'
-const EXPIRES_AT_KEY = 'cctv_admin_expires_at' // when the session ends (ms): last activity + 10 min
+// The sign-in is kept PER BROWSER TAB (sessionStorage, not localStorage): several people can
+// be signed in to the same site in different tabs / windows, and signing in in one tab
+// never replaces the account of another tab. A refresh keeps the tab signed in.
+const TOKEN_KEY = 'cctv_user_token'
+const EXPIRES_AT_KEY = 'cctv_user_expires_at' // when the session ends (ms): last activity + 10 min
 const IDLE_LIMIT_MS = 10 * 60 * 1000 // signed out after 10 minutes with no activity
 const IDLE_WARNING_MS = 8 * 60 * 1000 // "Stay signed in?" shown after 8 minutes
 const TOUCH_EVERY_MS = 60 * 1000 // tell the server "still active" at most once a minute
@@ -19,24 +23,28 @@ function formatCountdown(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+// The signed-in user of this tab (from user_login / user_check)
+type User = { username: string; role: string | null }
+const isAdminRole = (role: string | null) => role === 'Admin'
+
 function readToken(): string | null {
   try {
-    return localStorage.getItem(TOKEN_KEY)
+    return sessionStorage.getItem(TOKEN_KEY)
   } catch {
     return null
   }
 }
 function saveToken(token: string | null) {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token)
-    else localStorage.removeItem(TOKEN_KEY)
+    if (token) sessionStorage.setItem(TOKEN_KEY, token)
+    else sessionStorage.removeItem(TOKEN_KEY)
   } catch {
     // storage blocked: the admin just signs in again after a refresh
   }
 }
 function readExpiresAt(): number | null {
   try {
-    const v = Number(localStorage.getItem(EXPIRES_AT_KEY))
+    const v = Number(sessionStorage.getItem(EXPIRES_AT_KEY))
     return v > 0 ? v : null
   } catch {
     return null
@@ -44,8 +52,8 @@ function readExpiresAt(): number | null {
 }
 function saveExpiresAt(time: number | null) {
   try {
-    if (time) localStorage.setItem(EXPIRES_AT_KEY, String(time))
-    else localStorage.removeItem(EXPIRES_AT_KEY)
+    if (time) sessionStorage.setItem(EXPIRES_AT_KEY, String(time))
+    else sessionStorage.removeItem(EXPIRES_AT_KEY)
   } catch {
     // storage blocked: the in-memory end time is still used
   }
@@ -54,10 +62,10 @@ function saveExpiresAt(time: number | null) {
 // Start on the intro page, then the admin sign-in page; show the dashboard only to signed-in admins
 export default function App() {
   useLang() // redraw everything (sign-in page included) when the language changes
-  const [adminName, setAdminName] = useState<string | null>(null)
+  const [user, setUser] = useState<User | null>(null)
   const [ready, setReady] = useState(false) // saved session checked
   const [sessionNotice, setSessionNotice] = useState('') // shown on the sign-in page
-  const [showLogin, setShowLogin] = useState(false) // false = start page, true = sign-in page
+  const [screen, setScreen] = useState<'start' | 'login' | 'register'>('start') // page shown when signed out
   const [warningLeft, setWarningLeft] = useState<number | null>(null) // seconds left while the warning shows
   const warningRef = useRef(false)
   const lastActivityRef = useRef(0) // last mouse / key / touch / scroll (ms)
@@ -77,7 +85,7 @@ export default function App() {
     if (!expiresAt || Date.now() >= expiresAt) {
       // Inactive for 10 minutes or more: end that session on the server too
       // (quietly: the message only shows when the session times out while the site is open)
-      supabase.rpc('admin_logout').then(() => {
+      supabase.rpc('user_logout').then(() => {
         setAdminToken(null)
         saveToken(null)
         saveExpiresAt(null)
@@ -85,9 +93,10 @@ export default function App() {
       })
       return
     }
-    supabase.rpc('admin_check').then(({ data, error }) => {
-      if (!error && typeof data === 'string' && data) {
-        setAdminName(data)
+    supabase.rpc('user_check').then(({ data, error }) => {
+      const u = data as User | null
+      if (!error && u && u.username) {
+        setUser({ username: u.username, role: u.role ?? null })
       } else {
         setAdminToken(null)
         saveToken(null)
@@ -100,7 +109,7 @@ export default function App() {
   // Tell the server the admin is still active: the session now ends 10 minutes from now
   async function touchServer() {
     lastTouchRef.current = Date.now()
-    const { data, error } = await supabase.rpc('admin_touch')
+    const { data, error } = await supabase.rpc('user_touch')
     if (!error && !data) void endSession() // the server already ended this session
   }
 
@@ -109,7 +118,7 @@ export default function App() {
     const now = Date.now()
     if (now - lastActivityRef.current < 1000) return // ignore bursts (e.g. mouse moves)
     lastActivityRef.current = now
-    saveExpiresAt(now + IDLE_LIMIT_MS) // also tells other open tabs
+    saveExpiresAt(now + IDLE_LIMIT_MS) // this tab only
     // Reach the server at most once a minute, always including the latest activity
     window.clearTimeout(touchTimerRef.current)
     const wait = TOUCH_EVERY_MS - (now - lastTouchRef.current)
@@ -128,7 +137,7 @@ export default function App() {
 
   // Signed in: warn after 8 minutes of inactivity, sign out after 10
   useEffect(() => {
-    if (!adminName) return
+    if (!user) return
     lastActivityRef.current = 0
     lastTouchRef.current = 0
     markActive() // signing in or reopening the site counts as activity
@@ -150,19 +159,8 @@ export default function App() {
     const onActivity = () => {
       if (!warningRef.current) markActive()
     }
-    // Activity in another open tab of the site counts too
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== EXPIRES_AT_KEY || !e.newValue) return
-      const otherTabActivity = Number(e.newValue) - IDLE_LIMIT_MS
-      if (otherTabActivity > lastActivityRef.current) {
-        lastActivityRef.current = otherTabActivity
-        check()
-      }
-    }
-
     const timer = window.setInterval(check, 1000)
     ACTIVITY_EVENTS.forEach((ev) => window.addEventListener(ev, onActivity, { passive: true, capture: true }))
-    window.addEventListener('storage', onStorage)
     // Timers can run late in background tabs, so check again when the tab is shown
     document.addEventListener('visibilitychange', check)
     window.addEventListener('focus', check)
@@ -170,35 +168,34 @@ export default function App() {
       window.clearInterval(timer)
       window.clearTimeout(touchTimerRef.current)
       ACTIVITY_EVENTS.forEach((ev) => window.removeEventListener(ev, onActivity, { capture: true }))
-      window.removeEventListener('storage', onStorage)
       document.removeEventListener('visibilitychange', check)
       window.removeEventListener('focus', check)
       warningRef.current = false
       setWarningLeft(null)
     }
-  }, [adminName])
+  }, [user])
 
   async function signIn(name: string, password: string): Promise<string | null> {
-    const { data, error } = await supabase.rpc('admin_login', { p_name: name, p_password: password })
+    const { data, error } = await supabase.rpc('user_login', { p_username: name, p_password: password })
     if (error) return error.message
-    const result = data as { token: string; admin_name: string; expires_at?: string } | null
-    if (!result) return tr('Wrong admin name or password.')
+    const result = data as { token: string; username: string; role: string | null; expires_at?: string } | null
+    if (!result) return tr('Wrong username or password.')
     saveExpiresAt(Date.now() + IDLE_LIMIT_MS)
     setAdminToken(result.token)
     saveToken(result.token)
     setSessionNotice('')
-    setShowLogin(false) // signing out later goes back to the start page
-    setAdminName(result.admin_name)
+    setScreen('start') // signing out later goes back to the start page
+    setUser({ username: result.username, role: result.role ?? null })
     return null
   }
 
   async function signOut() {
     window.clearTimeout(touchTimerRef.current)
-    await supabase.rpc('admin_logout')
+    await supabase.rpc('user_logout')
     setAdminToken(null)
     saveToken(null)
     saveExpiresAt(null)
-    setAdminName(null)
+    setUser(null)
   }
 
   // 10 minutes without activity: sign out and show the message on the sign-in page
@@ -207,7 +204,7 @@ export default function App() {
     endingRef.current = true
     await signOut()
     setSessionNotice(SESSION_ENDED_MESSAGE)
-    setShowLogin(true) // straight to the sign-in page, where the message shows
+    setScreen('login') // straight to the sign-in page, where the message shows
     endingRef.current = false
   }
 
@@ -219,15 +216,18 @@ export default function App() {
     )
   }
 
-  if (!adminName) {
-    if (!showLogin) return <StartPage onSignIn={() => setShowLogin(true)} />
+  if (!user) {
+    if (screen === 'register')
+      return <RegisterPage onSignIn={() => setScreen('login')} onBack={() => setScreen('start')} />
+    if (screen === 'start')
+      return <StartPage onSignIn={() => setScreen('login')} onRegister={() => setScreen('register')} />
     return (
       <LoginPage
         onSignIn={signIn}
         notice={sessionNotice}
         onBack={() => {
           setSessionNotice('')
-          setShowLogin(false)
+          setScreen('start')
         }}
       />
     )
@@ -235,7 +235,7 @@ export default function App() {
 
   return (
     <>
-      <Dashboard adminName={adminName} onSignOut={signOut} />
+      <Dashboard userName={user.username} isAdmin={isAdminRole(user.role)} onSignOut={signOut} />
       {warningLeft !== null && (
         <div className="idle-overlay">
           <div

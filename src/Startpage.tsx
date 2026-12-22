@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Logo } from './dashboard'
 import './Startpage.css'
 import { tr } from './i18n'
@@ -23,38 +23,14 @@ function Scene() {
 // First page of the website for anyone not signed in: what the system does, then Sign In or Register.
 type Props = {
   onSignIn: () => void // opens the sign-in page
+  onRegister: () => void // opens the registration page (staff without an account yet)
 }
 
-export default function StartPage({ onSignIn }: Props) {
-  const [showRegister, setShowRegister] = useState(false)
-
+export default function StartPage({ onSignIn, onRegister }: Props) {
   // Browser tab title for the start page
   useEffect(() => {
     document.title = tr('Physical Retail Tracking System')
   }, [])
-
-  // There is no public sign-up: every account has full admin access, so an admin
-  // adds it by hand in Supabase. Register explains how to get one.
-  if (showRegister) {
-    return (
-      <div className="st">
-        <Scene />
-        <main className="st-card">
-          <h1>{tr("Register")}</h1>
-          <p>{tr("Accounts are created by the system administrator, because this system holds customer and staff records.")}</p>
-          <p>{tr("To get an account, contact your administrator with your full name and staff number. Sign in once your account is ready.")}</p>
-          <div className="st-actions">
-            <button type="button" className="st-btn st-btn-primary" onClick={onSignIn}>
-              {tr("Sign In")}
-            </button>
-            <button type="button" className="st-btn" onClick={() => setShowRegister(false)}>
-              {tr("Go back")}
-            </button>
-          </div>
-        </main>
-      </div>
-    )
-  }
 
   return (
     <div className="st">
@@ -85,7 +61,7 @@ export default function StartPage({ onSignIn }: Props) {
           <button type="button" className="st-btn st-btn-primary" onClick={onSignIn}>
             {tr("Sign In")}
           </button>
-          <button type="button" className="st-btn" onClick={() => setShowRegister(true)}>
+          <button type="button" className="st-btn" onClick={onRegister}>
             {tr("Register")}
           </button>
         </div>

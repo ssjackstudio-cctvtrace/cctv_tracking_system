@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
-import type { Branch } from './types'
-import './Branches.css'
-import './Newbranch.css'
+import type { Place, PlaceType } from './types'
+import './Places.css'
+import './Newplace.css'
+import PlaceTypeCompanyFields from './Placefields'
 import { tr } from './i18n'
 
 const COLUMNS =
-  'branch_id, branch_name, house_unit, street, township, formatted_address, postal_code, city, state, country, google_place_id, latitude, longitude, created_at'
+  'place_id, place_name, place_type, company_id, house_unit, street, township, formatted_address, postal_code, city, state, country, google_place_id, latitude, longitude, created_at'
 
 const MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined
 // Advanced markers need a map ID. DEMO_MAP_ID works for development;
@@ -30,7 +31,7 @@ function loadGoogleMaps(): Promise<void> {
       previous?.()
       resolve()
     }
-    // The New Branch page may already be loading the script
+    // The New Place page may already be loading the script
     if (document.querySelector('script[src*="maps.googleapis.com/maps/api/js"]')) return
 
     const s = document.createElement('script')
@@ -45,13 +46,13 @@ function loadGoogleMaps(): Promise<void> {
   return mapsLoader
 }
 
-// Map marker: a dot with the branch name above it
+// Map marker: a dot with the place name above it
 function pinContent(name: string) {
   const wrap = document.createElement('div')
   wrap.className = 'nb-pin'
   const label = document.createElement('span')
   label.className = 'nb-pin-label'
-  label.textContent = name.trim() || tr('Branch')
+  label.textContent = name.trim() || tr('Place')
   const dot = document.createElement('span')
   dot.className = 'nb-pin-dot'
   wrap.append(label, dot)
@@ -77,7 +78,7 @@ const FIELDS: { key: TextKey; label: string; optional?: boolean }[] = [
   { key: 'country', label: 'Country', optional: true },
 ]
 
-const detailsOf = (b: Branch): Details => ({
+const detailsOf = (b: Place): Details => ({
   house_unit: b.house_unit ?? '',
   street: b.street ?? '',
   township: b.township ?? '',
@@ -114,7 +115,7 @@ function ArrowLeftIcon() {
   )
 }
 
-function BranchEditIcon() {
+function PlaceEditIcon() {
   return (
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M3 21h9M5 21V7l7-4 7 4v3M9 21v-6h3v6" />
@@ -145,40 +146,40 @@ function BackButton({ onBack }: { onBack: () => void }) {
   return (
     <button type="button" className="bc-btn nb-back" onClick={onBack}>
       <ArrowLeftIcon />
-      {tr("Back to Branch Menu")}
+      {tr("Back to Place Menu")}
     </button>
   )
 }
 
-// ---- Loads the selected branch, then shows the form ----
-export default function EditBranchPage({ branchId, onBack }: { branchId: string; onBack: () => void }) {
-  const [branch, setBranch] = useState<Branch | null>(null)
+// ---- Loads the selected place, then shows the form ----
+export default function EditPlacePage({ placeId, onBack }: { placeId: string; onBack: () => void }) {
+  const [place, setPlace] = useState<Place | null>(null)
   const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
     let cancelled = false
     supabase
-      .from('branch')
+      .from('place')
       .select(COLUMNS)
-      .eq('branch_id', branchId)
+      .eq('place_id', placeId)
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) setLoadError(error.message)
-        else if (!data) setLoadError(tr('Branch not found. It may have been deleted.'))
-        else setBranch(data as Branch)
+        else if (!data) setLoadError(tr('Place not found. It may have been deleted.'))
+        else setPlace(data as Place)
       })
     return () => {
       cancelled = true
     }
-  }, [branchId])
+  }, [placeId])
 
-  if (!branch) {
+  if (!place) {
     return (
       <>
         <BackButton onBack={onBack} />
         {loadError ? (
-          <p className="ds-error">{tr("Failed to load the branch:")} {loadError}</p>
+          <p className="ds-error">{tr("Failed to load the place:")} {loadError}</p>
         ) : (
           <p className="ds-empty">{tr("Loading…")}</p>
         )}
@@ -186,14 +187,16 @@ export default function EditBranchPage({ branchId, onBack }: { branchId: string;
     )
   }
 
-  return <EditForm branch={branch} onBack={onBack} />
+  return <EditForm place={place} onBack={onBack} />
 }
 
-function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
-  const [name, setName] = useState(branch.branch_name)
-  const [details, setDetails] = useState<Details>(() => detailsOf(branch))
-  const [fullAddress, setFullAddress] = useState(branch.formatted_address)
-  const [createdAt, setCreatedAt] = useState(() => toDateStr(branch.created_at))
+function EditForm({ place, onBack }: { place: Place; onBack: () => void }) {
+  const [name, setName] = useState(place.place_name)
+  const [placeType, setPlaceType] = useState<PlaceType>(place.place_type ?? 'Outlet')
+  const [companyId, setCompanyId] = useState(place.company_id ?? '')
+  const [details, setDetails] = useState<Details>(() => detailsOf(place))
+  const [fullAddress, setFullAddress] = useState(place.formatted_address)
+  const [createdAt, setCreatedAt] = useState(() => toDateStr(place.created_at))
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -202,9 +205,9 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
   const mapDiv = useRef<HTMLDivElement>(null)
   const autocompleteDiv = useRef<HTMLDivElement>(null)
   const markerRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null)
-  const nameRef = useRef(branch.branch_name)
+  const nameRef = useRef(place.place_name)
 
-  // Keep the marker label in sync with the branch name
+  // Keep the marker label in sync with the place name
   useEffect(() => {
     nameRef.current = name
     if (markerRef.current) markerRef.current.content = pinContent(name)
@@ -225,7 +228,7 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
         ])
         if (cancelled || !mapDiv.current || !autocompleteDiv.current) return
 
-        const start = { lat: branch.latitude, lng: branch.longitude }
+        const start = { lat: place.latitude, lng: place.longitude }
         const map = new Map(mapDiv.current, {
           center: start,
           zoom: 17,
@@ -234,7 +237,7 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
           streetViewControl: false,
         })
 
-        // Coordinate point of the saved address, labelled with the branch name
+        // Coordinate point of the saved address, labelled with the place name
         markerRef.current = new AdvancedMarkerElement({
           map,
           position: start,
@@ -296,7 +299,7 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // After a successful update, go back to the branch list
+  // After a successful update, go back to the place list
   useEffect(() => {
     if (!saved) return
     const t = setTimeout(onBack, 1500)
@@ -307,12 +310,12 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
 
   async function handleUpdate() {
     setNotice(null)
-    const branch_name = name.trim()
+    const place_name = name.trim()
     const postal_code = details.postal_code.trim()
     const city = details.city.trim()
     const state = details.state.trim()
 
-    if (!branch_name) return fail(tr('Enter the branch name.'))
+    if (!place_name) return fail(tr('Enter the place name.'))
     if (details.latitude === null || details.longitude === null || !fullAddress)
       return fail(tr('Search for the address and pick it from the list.'))
     if (!postal_code || !city || !state)
@@ -321,15 +324,17 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
 
     // Keep the saved timestamp if the date was not changed
     const created_at =
-      createdAt === toDateStr(branch.created_at)
-        ? branch.created_at
+      createdAt === toDateStr(place.created_at)
+        ? place.created_at
         : new Date(`${createdAt}T00:00:00`).toISOString()
 
     setSaving(true)
     const { data, error } = await supabase
-      .from('branch')
+      .from('place')
       .update({
-        branch_name,
+        place_name,
+        place_type: placeType,
+        company_id: companyId || null,
         house_unit: orNull(details.house_unit),
         street: orNull(details.street),
         township: orNull(details.township),
@@ -343,17 +348,17 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
         longitude: details.longitude,
         created_at,
       })
-      .eq('branch_id', branch.branch_id)
-      .select('branch_id')
+      .eq('place_id', place.place_id)
+      .select('place_id')
     setSaving(false)
 
-    if (error) return fail(tr("Failed to update the branch {0}: {1}", branch_name, error.message))
+    if (error) return fail(tr("Failed to update the place {0}: {1}", place_name, error.message))
     // RLS can block silently: no error, but zero rows come back
     if (!data || data.length === 0)
-      return fail(tr("Failed to update the branch {0}: permission denied (check the update policy on the branch table)", branch_name))
+      return fail(tr("Failed to update the place {0}: permission denied (check the update policy on the place table)", place_name))
 
     setSaved(true)
-    setNotice({ type: 'success', text: tr("The branch {0} is updated successfully", branch_name) })
+    setNotice({ type: 'success', text: tr("The place {0} is updated successfully", place_name) })
   }
 
   return (
@@ -361,8 +366,8 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
       <BackButton onBack={onBack} />
 
       <h1 className="nb-title">
-        <BranchEditIcon />
-        {tr("Edit Branch")}
+        <PlaceEditIcon />
+        {tr("Edit Place")}
       </h1>
       <p className="ds-lead">{tr("Change the name or date, or search a new address to update the location.")}</p>
 
@@ -375,9 +380,18 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
 
       <section className="ds-panel nb-panel">
         <label className="nb-field">
-          <span>{tr("Branch name")}</span>
+          <span>{tr("Place name")}</span>
           <input value={name} onChange={(e) => setName(e.target.value)} />
         </label>
+
+        <div className="nb-grid">
+          <PlaceTypeCompanyFields
+            placeType={placeType}
+            setPlaceType={setPlaceType}
+            companyId={companyId}
+            setCompanyId={setCompanyId}
+          />
+        </div>
 
         <div className="nb-field">
           <span>{tr("Address (search only if you want to change it)")}</span>
@@ -430,7 +444,7 @@ function EditForm({ branch, onBack }: { branch: Branch; onBack: () => void }) {
 
       <div className="nb-footer">
         <button type="button" className="nb-save" disabled={saving || saved} onClick={handleUpdate}>
-          {saving ? tr('Updating…') : tr('Update branch')}
+          {saving ? tr('Updating…') : tr('Update place')}
         </button>
       </div>
     </>

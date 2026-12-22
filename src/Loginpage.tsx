@@ -3,8 +3,8 @@ import { Logo } from './dashboard'
 import './Login.css'
 import { tr } from './i18n'
 
-// Admin sign-in only. There is no sign-up: admins are added by hand
-// into the public.admin table in Supabase.
+// Sign-in for every staff with a user account (public.user_account). Staff without
+// an account create one on the Register page. Only Active staff can sign in.
 type Props = {
   onSignIn: (name: string, password: string) => Promise<string | null>
   notice?: string // e.g. "Your session has ended…"
@@ -47,8 +47,8 @@ export default function LoginPage({ onSignIn, notice, onBack }: Props) {
           </div>
         </div>
 
-        <h1>{tr("Admin sign in")}</h1>
-        <p className="lg-lead">{tr("Sign in with your admin account to continue.")}</p>
+        <h1>{tr("Sign in")}</h1>
+        <p className="lg-lead">{tr("Sign in with your user account to continue.")}</p>
 
         {!error && notice && (
           <p className="lg-error" role="alert">
@@ -63,14 +63,14 @@ export default function LoginPage({ onSignIn, notice, onBack }: Props) {
         )}
 
         <label className="lg-field">
-          {tr("Admin Name")}
+          {tr("Username")}
           <input
             type="text"
             autoComplete="username"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={tr("e.g: admin")}
+            placeholder={tr("e.g: cctvadmin")}
           />
         </label>
 

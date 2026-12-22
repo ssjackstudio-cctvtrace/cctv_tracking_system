@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { TABLES, edgeStatusNow } from './Usetable'
-import type { Branch, EdgeDevice } from './types'
-import './Branches.css'
+import type { Place, EdgeDevice } from './types'
+import './Places.css'
 import './Edgedevice.css'
 import { tr, dateLocale, timeLocale } from './i18n'
 
-// select ed.device_name, b.branch_name, ed.status, ed.last_heartbeat, ed.created_at
-// from edge_device ed join branch b on ed.branch_id = b.branch_id
+// select ed.device_name, b.place_name, ed.status, ed.last_heartbeat, ed.created_at
+// from edge_device ed join place b on ed.place_id = b.place_id
 export const EDGE_COLUMNS =
-  'edge_device_id, branch_id, device_name, status, last_heartbeat, created_at, branch!inner(branch_name)'
+  'edge_device_id, place_id, device_name, status, last_heartbeat, created_at, place!inner(place_name)'
 
-export type EdgeDeviceRow = EdgeDevice & { branch: Pick<Branch, 'branch_name'> | null }
+export type EdgeDeviceRow = EdgeDevice & { place: Pick<Place, 'place_name'> | null }
 
-type BranchOption = Pick<Branch, 'branch_id' | 'branch_name'>
+type PlaceOption = Pick<Place, 'place_id' | 'place_name'>
 
 type Props = {
   onAdd: () => void
@@ -122,30 +122,30 @@ function EdgeDeviceCard({
 
 export default function EdgeDevicePage({ onAdd, onManage }: Props) {
   const [devices, setDevices] = useState<EdgeDeviceRow[]>([])
-  const [branches, setBranches] = useState<BranchOption[]>([])
+  const [places, setPlaces] = useState<PlaceOption[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [busy, setBusy] = useState(false)
 
   const [search, setSearch] = useState('')
-  const [branchFilter, setBranchFilter] = useState('') // '' = all branches
+  const [placeFilter, setPlaceFilter] = useState('') // '' = all places
   const [statusFilter, setStatusFilter] = useState('') // '' = all statuses
 
   const [toDelete, setToDelete] = useState<EdgeDeviceRow | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
 
-  // Load edge boxes (with their branch) and the branch list once when the page opens
+  // Load edge boxes (with their place) and the place list once when the page opens
   useEffect(() => {
     let cancelled = false
     Promise.all([
       supabase.from(TABLES.edgeDevice).select(EDGE_COLUMNS).order('device_name', { ascending: true }),
-      supabase.from(TABLES.branch).select('branch_id, branch_name').order('branch_name', { ascending: true }),
+      supabase.from(TABLES.place).select('place_id, place_name').order('place_name', { ascending: true }),
     ]).then(([ed, b]) => {
       if (cancelled) return
       const error = ed.error ?? b.error
       if (error) setLoadError(error.message)
       setDevices(ed.error ? [] : ((ed.data ?? []) as unknown as EdgeDeviceRow[]))
-      setBranches(b.error ? [] : ((b.data ?? []) as BranchOption[]))
+      setPlaces(b.error ? [] : ((b.data ?? []) as PlaceOption[]))
       setLoading(false)
     })
     return () => {
@@ -160,16 +160,16 @@ export default function EdgeDevicePage({ onAdd, onManage }: Props) {
     return () => clearTimeout(t)
   }, [notice])
 
-  // Live filtering: search looks through branch_name, device_name and status
+  // Live filtering: search looks through place_name, device_name and status
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return devices.filter((d) => {
-      if (branchFilter && d.branch_id !== branchFilter) return false
+      if (placeFilter && d.place_id !== placeFilter) return false
       if (statusFilter && edgeStatusNow(d) !== statusFilter) return false
       if (!q) return true
-      return [d.branch?.branch_name ?? '', d.device_name, edgeStatusNow(d)].some((v) => v.toLowerCase().includes(q))
+      return [d.place?.place_name ?? '', d.device_name, edgeStatusNow(d)].some((v) => v.toLowerCase().includes(q))
     })
-  }, [devices, search, branchFilter, statusFilter])
+  }, [devices, search, placeFilter, statusFilter])
 
   async function confirmDelete() {
     if (!toDelete) return
@@ -204,7 +204,7 @@ export default function EdgeDevicePage({ onAdd, onManage }: Props) {
   return (
     <>
       <h1>{tr("AI Edge Device")}</h1>
-      <p className="ds-lead">{tr("Search, view and manage the AI edge boxes in your branches.")}</p>
+      <p className="ds-lead">{tr("Search, view and manage the AI edge boxes in your places.")}</p>
 
       {notice && (
         <p className={`bp-notice bp-notice-${notice.type}`} role="status">
@@ -223,15 +223,15 @@ export default function EdgeDevicePage({ onAdd, onManage }: Props) {
           onChange={(e) => setSearch(e.target.value)}
         />
         <select
-          className="bp-select ed-branch"
-          aria-label={tr("Filter by branch")}
-          value={branchFilter}
-          onChange={(e) => setBranchFilter(e.target.value)}
+          className="bp-select ed-place"
+          aria-label={tr("Filter by place")}
+          value={placeFilter}
+          onChange={(e) => setPlaceFilter(e.target.value)}
         >
-          <option value="">{tr("All branches")}</option>
-          {branches.map((b) => (
-            <option key={b.branch_id} value={b.branch_id}>
-              {b.branch_name}
+          <option value="">{tr("All places")}</option>
+          {places.map((b) => (
+            <option key={b.place_id} value={b.place_id}>
+              {b.place_name}
             </option>
           ))}
         </select>

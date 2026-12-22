@@ -4,8 +4,8 @@ import { TABLES } from './Usetable'
 import type { Camera } from './types'
 import { EDGE_COLUMNS, type EdgeDeviceRow } from './Edgedevicepage'
 import { isIpv4, normaliseMac, saveError } from './Newcamerapage'
-import './Branches.css'
-import './Newbranch.css'
+import './Places.css'
+import './Newplace.css'
 import './Camera.css'
 import { tr } from './i18n'
 
@@ -25,7 +25,7 @@ function ArrowLeftIcon() {
   )
 }
 
-// Change one camera's details. The branch is not chosen here: it is the branch
+// Change one camera's details. The place is not chosen here: it is the place
 // of the selected AI edge box. active_status is set by the AI edge box itself.
 export default function EditCameraPage({ camera, onBack, onSaved }: Props) {
   const [edgeDevices, setEdgeDevices] = useState<EdgeDeviceRow[]>([])
@@ -42,8 +42,8 @@ export default function EditCameraPage({ camera, onBack, onSaved }: Props) {
 
   const edge = useMemo(() => edgeDevices.find((d) => d.edge_device_id === edgeChoice), [edgeDevices, edgeChoice])
 
-  // All AI edge boxes with their branch:
-  //   select ed.*, b.branch_name from edge_device ed join branch b on ed.branch_id = b.branch_id
+  // All AI edge boxes with their place:
+  //   select ed.*, b.place_name from edge_device ed join place b on ed.place_id = b.place_id
   useEffect(() => {
     let cancelled = false
     supabase
@@ -81,7 +81,7 @@ export default function EditCameraPage({ camera, onBack, onSaved }: Props) {
       .from(TABLES.camera)
       .update({
         camera_name,
-        edge_device_id: edgeChoice, // the camera's branch comes from this edge box
+        edge_device_id: edgeChoice, // the camera's place comes from this edge box
         tapo_model: tapoModel.trim() || null,
         mac_address,
         ip_address,
@@ -111,7 +111,7 @@ export default function EditCameraPage({ camera, onBack, onSaved }: Props) {
 
       <h1>{tr("Edit Camera (")}{camera.camera_name})</h1>
       <p className="ds-lead">
-        {tr("Change the camera's details from the Tapo app: camera → ⚙️ Settings → Device Info. The branch follows the AI edge box you choose.")}
+        {tr("Change the camera's details from the Tapo app: camera → ⚙️ Settings → Device Info. The place follows the AI edge box you choose.")}
       </p>
 
       {notice && (
@@ -136,9 +136,9 @@ export default function EditCameraPage({ camera, onBack, onSaved }: Props) {
           </label>
 
           <label className="nb-field">
-            <span>{tr("Branch")}</span>
-            <select value={edge?.branch_id ?? ''} disabled>
-              <option value={edge?.branch_id ?? ''}>{edge?.branch?.branch_name ?? '—'}</option>
+            <span>{tr("Place")}</span>
+            <select value={edge?.place_id ?? ''} disabled>
+              <option value={edge?.place_id ?? ''}>{edge?.place?.place_name ?? '—'}</option>
             </select>
             <small className="nb-hint">{tr("Set by the AI edge box selected.")}</small>
           </label>

@@ -1346,7 +1346,7 @@ class CameraWorker(threading.Thread):
         v.floor, v.floor_at, v.height = self._plan(p), now, p.height
         v.seen_on[cam["camera_id"]] = now
         v.last_conf = p.conf
-        row = {"visit_id": v.visit_id, "branch_id": cam["branch_id"], "track_id": v.track_id}
+        row = {"visit_id": v.visit_id, "place_id": cam["place_id"], "track_id": v.track_id}
         est = self._estimates.pop(tid, None)
         if est is not None and est.samples:
             v.estimate = est

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import { TABLES, isOnline, useTable } from './Usetable'
-import type { Branch, Camera, EdgeDevice } from './types'
+import type { Place, Camera, EdgeDevice } from './types'
 import CameraDetails, { CameraScreen, canCapture, formatLongDate } from './Cameradetails'
 import NewCameraPage from './Newcamerapage'
 import EditCameraPage from './Editcamerapage'
@@ -10,8 +10,8 @@ import SuspectPanel from './Suspects'
 import './Camera.css'
 import { tr } from './i18n'
 
-// Branch selected when the page opens
-const DEFAULT_BRANCH = 'aeon bukit tinggi'
+// Place selected when the page opens
+const DEFAULT_PLACE = 'aeon bukit tinggi'
 
 // How often the camera list (last_seen_at, snapshot URL) is refreshed
 const LIST_REFRESH_MS = 15_000
@@ -37,10 +37,10 @@ function screenStatus(cam: Camera, liveUrl?: string | null): { text: string; ton
 
 export default function CameraPage() {
   const cams = useTable<Camera>(TABLES.camera, 'camera_name', true, 500)
-  const branches = useTable<Branch>(TABLES.branch, 'branch_name', true, 500)
-  // A camera's branch is its edge box's branch (camera.edge_device_id → edge_device.branch_id)
+  const places = useTable<Place>(TABLES.place, 'place_name', true, 500)
+  // A camera's place is its edge box's place (camera.edge_device_id → edge_device.place_id)
   const edges = useTable<EdgeDevice>(TABLES.edgeDevice, 'device_name', true, 500)
-  const [branchId, setBranchId] = useState('')
+  const [placeId, setPlaceId] = useState('')
   const [expanded, setExpanded] = useState(false)
   // Sub-pages have their own address: /camera/new, /camera/<camera id> and /camera/<camera id>/edit
   const navigate = useNavigate()
@@ -50,12 +50,12 @@ export default function CameraPage() {
   const editing = subAction === 'edit'
   const selectedId = sub && !adding ? subId : null
 
-  // Pick AEON Bukit Tinggi by default, or the first branch if it does not exist
+  // Pick AEON Bukit Tinggi by default, or the first place if it does not exist
   useEffect(() => {
-    if (branchId || branches.rows.length === 0) return
-    const aeon = branches.rows.find((b) => b.branch_name.toLowerCase().includes(DEFAULT_BRANCH))
-    setBranchId((aeon ?? branches.rows[0]).branch_id)
-  }, [branches.rows, branchId])
+    if (placeId || places.rows.length === 0) return
+    const aeon = places.rows.find((b) => b.place_name.toLowerCase().includes(DEFAULT_PLACE))
+    setPlaceId((aeon ?? places.rows[0]).place_id)
+  }, [places.rows, placeId])
 
   // Keep last_seen_at and snapshot URLs up to date
   const { reload } = cams
@@ -91,11 +91,11 @@ export default function CameraPage() {
   if (adding) {
     return (
       <NewCameraPage
-        branches={branches.rows}
-        defaultBranchId={branchId}
+        places={places.rows}
+        defaultPlaceId={placeId}
         onBack={() => navigate('/camera')}
-        onSaved={(savedBranchId) => {
-          setBranchId(savedBranchId) // show the new camera's branch when going back
+        onSaved={(savedPlaceId) => {
+          setPlaceId(savedPlaceId) // show the new camera's place when going back
           edges.reload() // a new edge box may have been created with the camera
           reload()
         }}
@@ -113,7 +113,7 @@ export default function CameraPage() {
         camera={selected}
         onBack={() => navigate(`/camera/${selected.camera_id}`)}
         onSaved={() => {
-          edges.reload() // the camera may now be in another branch
+          edges.reload() // the camera may now be in another place
           reload()
         }}
       />
@@ -132,9 +132,9 @@ export default function CameraPage() {
   if (selectedId && cams.loading && cams.rows.length === 0) return <p className="ds-lead">{tr("Loading camera…")}</p>
 
   // select ca.* from camera ca join edge_device ed on ca.edge_device_id = ed.edge_device_id
-  // where ed.branch_id = <selected branch>
-  const branchEdgeIds = new Set(edges.rows.filter((d) => d.branch_id === branchId).map((d) => d.edge_device_id))
-  const branchCams = cams.rows.filter((c) => !!c.edge_device_id && branchEdgeIds.has(c.edge_device_id))
+  // where ed.place_id = <selected place>
+  const placeEdgeIds = new Set(edges.rows.filter((d) => d.place_id === placeId).map((d) => d.edge_device_id))
+  const placeCams = cams.rows.filter((c) => !!c.edge_device_id && placeEdgeIds.has(c.edge_device_id))
 
   return (
     <>
@@ -142,11 +142,11 @@ export default function CameraPage() {
 
       <div className="cam-toolbar">
         <label className="cam-filter">
-          {tr("Branch")}
-          <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-            {branches.rows.map((b) => (
-              <option key={b.branch_id} value={b.branch_id}>
-                {b.branch_name}
+          {tr("Place")}
+          <select value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
+            {places.rows.map((b) => (
+              <option key={b.place_id} value={b.place_id}>
+                {b.place_name}
               </option>
             ))}
           </select>
@@ -170,11 +170,11 @@ export default function CameraPage() {
       {edges.error && <p className="cam-error">{edges.error}</p>}
       {(cams.loading && cams.rows.length === 0) || (edges.loading && edges.rows.length === 0) ? (
         <p className="ds-lead">{tr("Loading cameras…")}</p>
-      ) : branchCams.length === 0 ? (
-        <p className="ds-lead">{tr("No cameras found for this branch. Click \"+ Add camera\" to add one.")}</p>
+      ) : placeCams.length === 0 ? (
+        <p className="ds-lead">{tr("No cameras found for this place. Click \"+ Add camera\" to add one.")}</p>
       ) : (
         <div className={`cam-grid ${expanded ? 'cam-grid--2' : 'cam-grid--4'}`}>
-          {branchCams.map((cam) => (
+          {placeCams.map((cam) => (
             <div className="cam-card" key={cam.camera_id}>
               <div className="cam-card-title">{cam.camera_name}</div>
               <CameraScreen camera={cam} liveUrl={liveUrlOf(cam)} width={GRID_VIDEO_WIDTH} fps={GRID_VIDEO_FPS} />
@@ -199,7 +199,7 @@ export default function CameraPage() {
       )}
 
       {/* Track_ids that look like the same person (edge box), to merge into the first one */}
-      {branchId && branchCams.length > 0 && <SuspectPanel branchId={branchId} />}
+      {placeId && placeCams.length > 0 && <SuspectPanel placeId={placeId} />}
     </>
   )
 }

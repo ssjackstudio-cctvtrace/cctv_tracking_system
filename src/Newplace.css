@@ -1,4 +1,4 @@
-/* New Branch page (uses the theme variables from dashboard.css) */
+/* New Place page (uses the theme variables from dashboard.css) */
 .nb-back { margin-bottom: 1rem; }
 .nb-title { display: flex; align-items: center; gap: 0.6rem; }
 
@@ -28,7 +28,7 @@
   .nb-grid { grid-template-columns: 1fr; }
 }
 
-/* Marker on the map: branch name above a dot */
+/* Marker on the map: place name above a dot */
 .nb-pin { display: flex; flex-direction: column; align-items: center; gap: 2px; transform: translateY(2px); }
 .nb-pin-label {
   padding: 0.2rem 0.55rem;

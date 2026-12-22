@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import type {
 
-  Branch,
+  Place,
+  Company,
   Camera,
   CctvEvent,
   EdgeDevice,
@@ -18,7 +19,8 @@ import { dateTimeLocale } from './i18n'
 
 // Change a name here if your Supabase table is called something else
 export const TABLES = {
-  branch: 'branch',
+  place: 'place',
+  company: 'company',
   edgeDevice: 'edge_device',
   camera: 'camera',
   member: 'member',
@@ -35,7 +37,8 @@ export type TableName = (typeof TABLES)[keyof typeof TABLES]
 
 // Which row type belongs to which table
 export type RowOf = {
-  branch: Branch
+  place: Place
+  company: Company
   edge_device: EdgeDevice
   camera: Camera
   member: Member
@@ -50,7 +53,8 @@ export type RowOf = {
 
 // Primary key column of each table (used for update / delete)
 export const PRIMARY_KEY: { [K in TableName]: keyof RowOf[K] & string } = {
-  branch: 'branch_id',
+  place: 'place_id',
+  company: 'company_id',
   edge_device: 'edge_device_id',
   camera: 'camera_id',
   member: 'member_id',
@@ -66,7 +70,8 @@ export const PRIMARY_KEY: { [K in TableName]: keyof RowOf[K] & string } = {
 // Sensible default sort column for each table (newest first).
 // VISIT has no time column, so it is sorted by its id.
 export const DEFAULT_ORDER: { [K in TableName]: keyof RowOf[K] & string } = {
-  branch: 'created_at',
+  place: 'created_at',
+  company: 'created_at',
   edge_device: 'created_at',
   camera: 'created_at',
   member: 'joined_at',

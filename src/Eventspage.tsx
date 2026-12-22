@@ -9,7 +9,7 @@ export type EventTab = 'cctv' | 'recognition'
 
 // staff / member of a recognised visit (null for a Guest)
 type VisitPerson = {
-  staff: { staff_no: string; full_name: string; position: string | null } | null
+  staff: { staff_no: string; full_name: string; role: string | null } | null
   member: { member_no: string; full_name: string } | null
 }
 
@@ -27,7 +27,7 @@ type CctvEventRow = {
         est_gender: string
         est_age: number | null
         demographic_score: number | null
-        branch: { branch_name: string } | null
+        place: { place_name: string } | null
       } & VisitPerson)
     | null
 }
@@ -44,7 +44,7 @@ type RecognitionEventRow = {
     est_gender: string
     est_age: number | null
     demographic_score: number | null
-    branch: { branch_name: string } | null
+    place: { place_name: string } | null
   } | null
 } & RecognitionMatch // matched by body parts (body_template), a member OR a staff
 
@@ -105,21 +105,21 @@ function useRows<T>(load: () => PromiseLike<{ data: unknown; error: { message: s
   return { rows, loading, error }
 }
 
-// select ca.camera_name, b.branch_name, v.track_id, ca.tapo_model, v.visit_type, v.est_gender, v.est_age, v.demographic_score,
-//        s.staff_no, s.full_name, s.position, m.member_no, m.full_name, cc.direction, cc.confidence, cc.event_time
+// select ca.camera_name, b.place_name, v.track_id, ca.tapo_model, v.visit_type, v.est_gender, v.est_age, v.demographic_score,
+//        s.staff_no, s.full_name, s.role, m.member_no, m.full_name, cc.direction, cc.confidence, cc.event_time
 // from cctv_event cc join camera ca on cc.camera_id = ca.camera_id join visit v on cc.visit_id = v.visit_id
-// join branch b on v.branch_id = b.branch_id
+// join place b on v.place_id = b.place_id
 // left join staff s on v.staff_id = s.staff_id left join member m on v.member_id = m.member_id
-// where v.branch_id = <selected branch>
+// where v.place_id = <selected place>
 export function CctvEventsTable({
   limit = 100,
   day,
-  branch,
+  place,
   filters = NO_FILTERS,
 }: {
   limit?: number
   day?: string
-  branch?: string
+  place?: string
   filters?: EventFilters
 }) {
   const t = useRows<CctvEventRow>(
@@ -127,9 +127,9 @@ export function CctvEventsTable({
       let q = supabase
         .from(TABLES.cctvEvent)
         .select(
-          'cctv_event_id, direction, track_region, confidence, event_time, camera!inner(camera_name, tapo_model), visit!inner(track_id, visit_type, est_gender, est_age, demographic_score, branch(branch_name), staff(staff_no, full_name, position), member(member_no, full_name))',
+          'cctv_event_id, direction, track_region, confidence, event_time, camera!inner(camera_name, tapo_model), visit!inner(track_id, visit_type, est_gender, est_age, demographic_score, place(place_name), staff(staff_no, full_name, role), member(member_no, full_name))',
         )
-      if (branch) q = q.eq('visit.branch_id', branch)
+      if (place) q = q.eq('visit.place_id', place)
       if (day) q = q.gte('event_time', dayRange(day)[0]).lt('event_time', dayRange(day)[1])
       if (filters.visitType) q = q.eq('visit.visit_type', filters.visitType)
       if (filters.gender) q = q.eq('visit.est_gender', filters.gender)
@@ -137,7 +137,7 @@ export function CctvEventsTable({
       if (filters.trackRegion) q = q.eq('track_region', filters.trackRegion)
       return q.order('event_time', { ascending: false }).limit(day ? Math.max(limit, DAY_LIMIT) : limit)
     },
-    [limit, day, branch, filters.visitType, filters.gender, filters.direction, filters.trackRegion],
+    [limit, day, place, filters.visitType, filters.gender, filters.direction, filters.trackRegion],
   )
   return (
     <DataTable
@@ -149,13 +149,13 @@ export function CctvEventsTable({
       rowKey={(r) => r.cctv_event_id}
       columns={[
         { header: 'Camera', render: (r) => r.camera?.camera_name ?? '—' },
-        { header: 'Branch', render: (r) => r.visit?.branch?.branch_name ?? '—' },
+        { header: 'Place', render: (r) => r.visit?.place?.place_name ?? '—' },
         { header: 'Track ID', render: (r) => r.visit?.track_id ?? '—' },
         { header: 'Tapo model', render: (r) => r.camera?.tapo_model ?? '—' },
         { header: 'Visit type', render: (r) => (r.visit ? <Badge text={r.visit.visit_type} /> : '—') },
         { header: 'Staff No.', render: (r) => r.visit?.staff?.staff_no ?? '-' },
         { header: 'Staff Name', render: (r) => r.visit?.staff?.full_name ?? '-' },
-        { header: 'Position', render: (r) => r.visit?.staff?.position ?? '-' },
+        { header: 'Role', render: (r) => r.visit?.staff?.role ?? '-' },
         { header: 'Member No.', render: (r) => r.visit?.member?.member_no ?? '-' },
         { header: 'Member Name', render: (r) => r.visit?.member?.full_name ?? '-' },
         { header: 'Gender (est.)', render: (r) => tr(r.visit?.est_gender ?? '—') },
@@ -170,22 +170,22 @@ export function CctvEventsTable({
   )
 }
 
-// select ca.camera_name, b.branch_name, v.track_id, ca.tapo_model, v.visit_type, v.est_gender, v.est_age, v.demographic_score,
+// select ca.camera_name, b.place_name, v.track_id, ca.tapo_model, v.visit_type, v.est_gender, v.est_age, v.demographic_score,
 //        coalesce(m.member_no, s.staff_no), coalesce(m.full_name, s.full_name), re.match_score, re.result, re.event_time
 // from recognition_event re join camera ca on re.camera_id = ca.camera_id join visit v on re.visit_id = v.visit_id
-// join branch b on v.branch_id = b.branch_id
+// join place b on v.place_id = b.place_id
 // left join body_template bt on re.body_template_id = bt.body_template_id
 // left join member m on bt.member_id = m.member_id left join staff s on bt.staff_id = s.staff_id
-// where v.branch_id = <selected branch>
+// where v.place_id = <selected place>
 function RecognitionEventsTable({
   limit = 100,
   day,
-  branch,
+  place,
   filters = NO_FILTERS,
 }: {
   limit?: number
   day?: string
-  branch?: string
+  place?: string
   filters?: EventFilters
 }) {
   const t = useRows<RecognitionEventRow>(
@@ -193,15 +193,15 @@ function RecognitionEventsTable({
       let q = supabase
         .from(TABLES.recognitionEvent)
         .select(
-          'recognition_event_id, match_score, result, event_time, camera!inner(camera_name, tapo_model), visit!inner(track_id, visit_type, est_gender, est_age, demographic_score, branch(branch_name)), ' + MATCH_SELECT_FULL,
+          'recognition_event_id, match_score, result, event_time, camera!inner(camera_name, tapo_model), visit!inner(track_id, visit_type, est_gender, est_age, demographic_score, place(place_name)), ' + MATCH_SELECT_FULL,
         )
-      if (branch) q = q.eq('visit.branch_id', branch)
+      if (place) q = q.eq('visit.place_id', place)
       if (day) q = q.gte('event_time', dayRange(day)[0]).lt('event_time', dayRange(day)[1])
       if (filters.visitType) q = q.eq('visit.visit_type', filters.visitType)
       if (filters.gender) q = q.eq('visit.est_gender', filters.gender)
       return q.order('event_time', { ascending: false }).limit(day ? Math.max(limit, DAY_LIMIT) : limit)
     },
-    [limit, day, branch, filters.visitType, filters.gender],
+    [limit, day, place, filters.visitType, filters.gender],
   )
   return (
     <DataTable
@@ -213,7 +213,7 @@ function RecognitionEventsTable({
       rowKey={(r) => r.recognition_event_id}
       columns={[
         { header: 'Camera', render: (r) => r.camera?.camera_name ?? '—' },
-        { header: 'Branch', render: (r) => r.visit?.branch?.branch_name ?? '—' },
+        { header: 'Place', render: (r) => r.visit?.place?.place_name ?? '—' },
         { header: 'Track ID', render: (r) => r.visit?.track_id ?? '—' },
         { header: 'Tapo model', render: (r) => r.camera?.tapo_model ?? '—' },
         { header: 'Visit type', render: (r) => (r.visit ? <Badge text={r.visit.visit_type} /> : '—') },
@@ -301,36 +301,36 @@ function SelectFilter({
   )
 }
 
-type BranchOption = { branch_id: string; branch_name: string }
+type PlaceOption = { place_id: string; place_name: string }
 
 export default function EventsPage({ initialTab = 'cctv', initialDay }: { initialTab?: EventTab; initialDay?: string }) {
   const [tab, setTab] = useState<EventTab>(initialTab)
   const [day, setDay] = useState(initialDay ?? todayKey)
   const [filters, setFilters] = useState<EventFilters>(NO_FILTERS)
-  // Branch filter (no "All"): starts on the first branch once the branches are loaded
-  const [branches, setBranches] = useState<BranchOption[] | null>(null)
-  const [branch, setBranch] = useState('')
-  const [branchError, setBranchError] = useState('')
+  // Place filter (no "All"): starts on the first place once the places are loaded
+  const [places, setPlaces] = useState<PlaceOption[] | null>(null)
+  const [place, setPlace] = useState('')
+  const [placeError, setPlaceError] = useState('')
   useEffect(() => {
     let cancelled = false
     Promise.resolve(
-      supabase.from(TABLES.branch).select('branch_id, branch_name').order('branch_name', { ascending: true }),
+      supabase.from(TABLES.place).select('place_id, place_name').order('place_name', { ascending: true }),
     )
       .then((b) => {
         if (cancelled) return
         if (b.error) {
-          setBranchError(b.error.message)
-          setBranches([])
+          setPlaceError(b.error.message)
+          setPlaces([])
           return
         }
-        const list = (b.data ?? []) as BranchOption[]
-        setBranches(list)
-        if (list.length) setBranch((cur) => cur || list[0].branch_id)
+        const list = (b.data ?? []) as PlaceOption[]
+        setPlaces(list)
+        if (list.length) setPlace((cur) => cur || list[0].place_id)
       })
       .catch((err: unknown) => {
         if (cancelled) return
-        setBranchError(err instanceof Error ? err.message : tr('Failed to load the branches'))
-        setBranches([])
+        setPlaceError(err instanceof Error ? err.message : tr('Failed to load the places'))
+        setPlaces([])
       })
     return () => {
       cancelled = true
@@ -353,15 +353,15 @@ export default function EventsPage({ initialTab = 'cctv', initialDay }: { initia
       <h1>{tr("Event History")}</h1>
       <p className="ds-lead">{tr("Activity detected by the cameras on")} {fmtDay(day)}.</p>
       <div className="ds-filters">
-        <select aria-label={tr("Filter by branch")} value={branch} onChange={(e) => setBranch(e.target.value)}>
-          {(branches ?? []).map((b) => (
-            <option key={b.branch_id} value={b.branch_id}>
-              {b.branch_name}
+        <select aria-label={tr("Filter by place")} value={place} onChange={(e) => setPlace(e.target.value)}>
+          {(places ?? []).map((b) => (
+            <option key={b.place_id} value={b.place_id}>
+              {b.place_name}
             </option>
           ))}
         </select>
       </div>
-      {branchError && <p className="ds-error">{tr("The branches failed to load:")} {branchError}</p>}
+      {placeError && <p className="ds-error">{tr("The places failed to load:")} {placeError}</p>}
       <div className="ev-toolbar">
         <div className="tabs">
           <button className={tab === 'cctv' ? 'active' : ''} onClick={() => setTab('cctv')}>
@@ -385,13 +385,13 @@ export default function EventsPage({ initialTab = 'cctv', initialDay }: { initia
         </div>
       </div>
       <div className="event-log-scroll">
-        {/* Wait for a branch so the tables never show every branch at once */}
-        {!branch ? (
-          <p className="ds-empty">{branches === null ? tr('Loading…') : tr('No branches found.')}</p>
+        {/* Wait for a place so the tables never show every place at once */}
+        {!place ? (
+          <p className="ds-empty">{places === null ? tr('Loading…') : tr('No places found.')}</p>
         ) : tab === 'cctv' ? (
-          <CctvEventsTable day={day} branch={branch} filters={filters} />
+          <CctvEventsTable day={day} place={place} filters={filters} />
         ) : (
-          <RecognitionEventsTable day={day} branch={branch} filters={filters} />
+          <RecognitionEventsTable day={day} place={place} filters={filters} />
         )}
       </div>
     </>

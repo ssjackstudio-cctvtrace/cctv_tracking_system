@@ -1,0 +1,82 @@
+/* Admin Panel (uses the theme variables from dashboard.css) */
+
+/* ---------- Sidebar: Admin Panel / Back to Dashboard button ---------- */
+/* Above the language buttons, at the bottom right of the sidebar. It takes over
+   pushing the bottom block down (margin-top: auto), like .ds-lang does. */
+.ds-admin-btn {
+  margin-top: auto;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-right: 0.75rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--ds-lens);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ds-lens);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ds-admin-btn:hover { background: var(--ds-lens); color: var(--ds-ink); }
+.ds-admin-btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.ds-admin-btn svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ds-admin-btn + .ds-lang { margin-top: 0; }
+/* Hidden sidebar: icon only, still at the bottom right of the strip */
+.ds--collapsed .ds-admin-btn { margin-right: 0; padding: 0.5rem; }
+.ds--collapsed .ds-admin-label { display: none; }
+@media (max-width: 760px) {
+  .ds-admin-btn { margin-top: 0.75rem; }
+  /* phone, hidden sidebar (one row): at the right end of the row */
+  .ds--collapsed .ds-admin-btn { margin-top: 0; align-self: center; flex: none; }
+}
+
+/* "Admin Panel" heading over its menu */
+.ds-nav-heading {
+  margin: 1.25rem 0 -0.5rem;
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ds-lens);
+}
+.ds--collapsed .ds-nav-heading { display: none; }
+
+/* ---------- Company cards: 3 per row expanded, 1 per row collapsed ---------- */
+.ap-grid { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ds--collapsed .ap-grid { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1100px) {
+  .ap-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.ap-muted { color: var(--ds-muted); font-size: 0.9rem; }
+
+/* ---------- Overview totals ---------- */
+.ap-totals { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) {
+  .ap-totals { grid-template-columns: minmax(0, 1fr); }
+}
+.ap-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border: 2px solid #d5ddda;
+  border-radius: 10px;
+  background: var(--ds-card);
+  color: var(--ds-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ap-total:hover { box-shadow: 0 2px 10px rgba(16, 32, 43, 0.1); }
+.ap-total:focus-visible { outline: 2px solid var(--ds-lens); outline-offset: 2px; }
+.ap-total--company { border-color: #0284c7; }
+.ap-total--place { border-color: #f97316; }
+.ap-total--staff { border-color: #16a34a; }
+.ap-total-label { font-size: 1.1rem; font-weight: 600; color: var(--ds-muted); }
+.ap-total-value { font-size: 2rem; line-height: 1; }

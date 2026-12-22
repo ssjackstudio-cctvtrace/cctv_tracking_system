@@ -72,8 +72,8 @@ def _look_in(d: dict | None) -> Look | None:
 
 class StaffMemory:
     def __init__(self, registry: VisitorRegistry, body_matcher: Any = None, supa: Any = None,
-                 branch_id: str | None = None):
-        self.registry, self.body_matcher, self.supa, self.branch_id = registry, body_matcher, supa, branch_id
+                 place_id: str | None = None):
+        self.registry, self.body_matcher, self.supa, self.place_id = registry, body_matcher, supa, place_id
         self._warned = ""
         os.makedirs(STATE_DIR, exist_ok=True)
 
@@ -165,13 +165,13 @@ class StaffMemory:
 
     # ---------- 3. Supabase: today's Staff visits ----------
     def sync_db(self) -> None:
-        if self.supa is None or not self.branch_id:
+        if self.supa is None or not self.place_id:
             return
         midnight = datetime.now(MYT).replace(hour=0, minute=0, second=0, microsecond=0)
         try:
             rows = self.supa.select(
                 "visit", "visit_id,track_id,staff_id,cctv_event!inner(event_time)",
-                visit_type="eq.Staff", branch_id=f"eq.{self.branch_id}",
+                visit_type="eq.Staff", place_id=f"eq.{self.place_id}",
                 **{"cctv_event.event_time": f"gte.{midnight.isoformat()}", "cctv_event.limit": "1", "limit": "500"})
             self._warned = ""
         except Exception as exc:  # internet down: next minute
@@ -211,7 +211,7 @@ class StaffMemory:
         right now, so the live video and every later event follow the admin at once."""
         try:
             rows = self.supa.select("visit", "visit_id,visit_type,staff_id,track_id",
-                                    branch_id=f"eq.{self.branch_id}",
+                                    place_id=f"eq.{self.place_id}",
                                     type_confirmed_at=f"gte.{midnight.isoformat()}", limit="1000")
         except Exception as exc:  # column not there yet / internet down: next minute
             if str(exc) != self._warned:

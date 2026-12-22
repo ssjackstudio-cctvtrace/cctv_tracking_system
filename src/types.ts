@@ -2,10 +2,26 @@
 // uuid, timestamptz and inet columns come back from Supabase as strings.
 import type { FloorAreas, TrackRegion } from './space3d'
 
-// ---------- BRANCH ----------
-export type Branch = {
-  branch_id: string // uuid
-  branch_name: string
+// ---------- COMPANY ----------
+// The registered company (SSM). A place may belong to one company (place.company_id).
+export type Company = {
+  company_id: string // uuid
+  company_reg_no: string // unique
+  company_name: string
+  created_at: string
+}
+export type CompanyEditable = Pick<Company, 'company_reg_no' | 'company_name'>
+
+// ---------- PLACE ----------
+// Every place of the business: shops (Outlet, Kiosk) and non-selling places (HQ Office, Warehouse)
+export const PLACE_TYPES = ['Outlet', 'Kiosk', 'HQ Office', 'Warehouse'] as const
+export type PlaceType = (typeof PLACE_TYPES)[number]
+
+export type Place = {
+  place_id: string // uuid
+  place_name: string
+  place_type: PlaceType
+  company_id: string | null // optional
   house_unit: string | null
   street: string | null
   township: string | null
@@ -21,9 +37,9 @@ export type Branch = {
 }
 
 // The fields the admin can edit
-export type BranchEditable = Pick<
-  Branch,
-  | 'branch_name'
+export type PlaceEditable = Pick<
+  Place,
+  | 'place_name'
   | 'house_unit'
   | 'street'
   | 'township'
@@ -37,7 +53,7 @@ export type BranchEditable = Pick<
 // ---------- EDGE_DEVICE ----------
 export type EdgeDevice = {
   edge_device_id: string
-  branch_id: string
+  place_id: string
   device_name: string
   status: 'Online' | 'Offline'
   last_heartbeat: string | null
@@ -47,7 +63,7 @@ export type EdgeDevice = {
   created_at: string
 }
 
-export type EdgeDeviceEditable = Pick<EdgeDevice, 'branch_id' | 'device_name'>
+export type EdgeDeviceEditable = Pick<EdgeDevice, 'place_id' | 'device_name'>
 
 // ---------- CAMERA ----------
 // Points use 0–1 coordinates (fraction of the image width/height), so they
@@ -63,7 +79,7 @@ export type Camera = {
   camera_id: string
   camera_name: string
   active_status: 'Active' | 'Inactive'
-  edge_device_id: string | null // the camera's branch comes from its edge box (edge_device.branch_id)
+  edge_device_id: string | null // the camera's place comes from its edge box (edge_device.place_id)
   tapo_model: string | null
   mac_address: string | null
   ip_address: string | null // inet
@@ -92,7 +108,7 @@ export type CameraEditable = Pick<
 // CCTV_EVENT / RECOGNITION_EVENT rows.
 export type Visit = {
   visit_id: string
-  branch_id: string
+  place_id: string
   member_id: string | null
   staff_id: string | null // set for a Staff visit (never together with member_id)
   track_id: string
@@ -132,7 +148,7 @@ export type RecognitionEvent = {
 // ---------- TRANSACTION ----------
 export type Transaction = {
   transaction_id: string
-  branch_id: string
+  place_id: string
   matched_event_id: string
   amount: number
   status: 'Dealed' | 'Not Detected'
@@ -172,8 +188,8 @@ export type Staff = {
   resigned_at: string | null // null while still working; required when status is Resigned
   gender: 'Male' | 'Female' | null
   dob: string | null // date of birth, YYYY-MM-DD
-  position: string | null // job position, e.g. Cashier
-  branch_id: string
+  role: string | null // job role, e.g. Sales, Admin (only 'Admin' opens the Admin Panel)
+  place_id: string
 }
 
 export type StaffEditable = Pick<
@@ -186,10 +202,10 @@ export type StaffEditable = Pick<
   | 'status'
   | 'designed_at'
   | 'resigned_at'
-  | 'branch_id'
+  | 'place_id'
   | 'gender'
   | 'dob'
-  | 'position'
+  | 'role'
 >
 
 // ---------- BIOMETRIC_PHOTO ----------
@@ -222,3 +238,6 @@ export type BodyTemplate = {
   model_name: string
   created_at: string
 }
+// ---------- STAFF ROLES ----------
+// staff.role. 'Admin' = full access + Admin Panel; every other role signs in to the dashboard only.
+export const STAFF_ROLES = ['Sales', 'Admin', 'Marketing', 'IT', 'Financial', 'E-Commerce', 'Content', 'Warehouse', 'Management'] as const

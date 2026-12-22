@@ -67,13 +67,13 @@ function Photo({ url, label }: { url: string | null; label: string }) {
 }
 
 export default function StaffTrack({
-  branchId,
+  placeId,
   staffList,
   day,
   reload,
   onChanged,
 }: {
-  branchId: string
+  placeId: string
   staffList: StaffOption[]
   day: string // YYYY-MM-DD: the date chosen in the Date filter above the tabs
   reload: number // bumped by the panel after a decision elsewhere: reload now
@@ -89,13 +89,13 @@ export default function StaffTrack({
 
   // select e.*, c.camera_name, v.* from cctv_event e join visit v on v.visit_id = e.visit_id
   // left join camera c on c.camera_id = e.camera_id
-  // where v.branch_id = <branch> and v.visit_type = 'Staff' and e.event_time on the selected date
+  // where v.place_id = <place> and v.visit_type = 'Staff' and e.event_time on the selected date
   const load = useCallback(async () => {
     const [start, end] = dayRange(day)
     const { data, error } = await supabase
       .from(TABLES.cctvEvent)
       .select(COLUMNS)
-      .eq('visit.branch_id', branchId)
+      .eq('visit.place_id', placeId)
       .eq('visit.visit_type', 'Staff')
       .gte('event_time', start)
       .lt('event_time', end)
@@ -107,7 +107,7 @@ export default function StaffTrack({
       setCaptures((data ?? []) as unknown as StaffCapture[])
     }
     setLoaded(true)
-  }, [branchId, day])
+  }, [placeId, day])
 
   useEffect(() => {
     setLoaded(false)
@@ -241,7 +241,7 @@ export default function StaffTrack({
                         value={picking.staffId}
                         onChange={(e) => setPicking({ event: c.cctv_event_id, staffId: e.target.value })}
                       >
-                        <option value="">{staffList.length ? tr('Choose the staff…') : tr('No staff in this branch')}</option>
+                        <option value="">{staffList.length ? tr('Choose the staff…') : tr('No staff in this place')}</option>
                         {staffList.map((st) => (
                           <option key={st.staff_id} value={st.staff_id}>
                             {st.staff_no} – {st.full_name}

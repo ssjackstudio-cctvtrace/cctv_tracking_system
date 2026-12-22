@@ -58,14 +58,14 @@ function Photo({ url, label }: { url: string | null; label: string }) {
 }
 
 export default function StaffReview({
-  branchId,
+  placeId,
   staffList,
   mode,
   day,
   reload,
   onChanged,
 }: {
-  branchId: string
+  placeId: string
   staffList: StaffOption[]
   mode: 'staff' | 'undone' // Staff tab: today's staff visits; Guest tab: staff visits an admin made Guests
   day: string // YYYY-MM-DD: the date chosen in the Date filter above the tabs
@@ -85,7 +85,7 @@ export default function StaffReview({
     let q = supabase
       .from(TABLES.visit)
       .select(COLUMNS)
-      .eq('branch_id', branchId)
+      .eq('place_id', placeId)
       .gte('cctv_event.event_time', start)
       .lt('cctv_event.event_time', end)
       .order('event_time', { referencedTable: 'cctv_event', ascending: true })
@@ -111,7 +111,7 @@ export default function StaffReview({
       setVisits(list)
     }
     setLoaded(true)
-  }, [branchId, mode, day])
+  }, [placeId, mode, day])
 
   useEffect(() => {
     setLoaded(false)
@@ -164,7 +164,7 @@ export default function StaffReview({
           value={picking.staffId}
           onChange={(e) => setPicking({ visit: v.visit_id, staffId: e.target.value })}
         >
-          <option value="">{staffList.length ? tr('Choose the staff…') : tr('No staff in this branch')}</option>
+          <option value="">{staffList.length ? tr('Choose the staff…') : tr('No staff in this place')}</option>
           {staffList.map((st) => (
             <option key={st.staff_id} value={st.staff_id}>
               {st.staff_no} – {st.full_name}

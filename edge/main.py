@@ -40,10 +40,10 @@ from edge.staff_memory import SAVE_SECONDS as STAFF_SAVE_SECONDS, StaffMemory  #
 
 log = logging.getLogger("main")
 
-# camera has no branch_id: the branch comes from the camera's edge box (edge_device.branch_id)
+# camera has no place_id: the place comes from the camera's edge box (edge_device.place_id)
 # floor_areas = 3D floor + shop areas (Purchasing / Counter / Traffic) + inside_only, see edge/space3d.py
 CAMERA_COLUMNS = (
-    "camera_id,camera_name,active_status,ip_address,stream_path,floor_areas,edge_device(branch_id)"
+    "camera_id,camera_name,active_status,ip_address,stream_path,floor_areas,edge_device(place_id)"
 )
 OUT_OF_RANGE = "Out of Range"  # cctv_event.track_region of a visit closed by the box (person not seen any more)
 REFRESH_SECONDS = 60  # reload camera settings + send heartbeat
@@ -192,7 +192,7 @@ def main() -> None:
             areas = json.load(open(args.zones, encoding="utf-8")) if args.zones else \
                 {"version": 3, "calibration": None, "regions": [], "inside_only": bool(args.inside_only)}
             return [{
-                "camera_id": "offline", "camera_name": args.camera or "test", "branch_id": "offline",
+                "camera_id": "offline", "camera_name": args.camera or "test", "place_id": "offline",
                 "active_status": "Active", "ip_address": "", "stream_path": "stream2",
                 "floor_areas": areas,
             }]
@@ -200,9 +200,9 @@ def main() -> None:
         # active_status from whether the camera picture is live and open.
         # (each camera has its own floor + areas in camera.floor_areas; no shared shop plan)
         rows = supa.select("camera", CAMERA_COLUMNS, edge_device_id=f"eq.{settings.edge_device_id}")
-        for c in rows:  # visit.branch_id = branch of this edge box
+        for c in rows:  # visit.place_id = place of this edge box
             ed = c.pop("edge_device", None) or {}
-            c["branch_id"] = ed.get("branch_id")
+            c["place_id"] = ed.get("place_id")
         return [c for c in rows if not args.camera or c["camera_name"] == args.camera]
 
     def source_for(cam: dict) -> str | int:
@@ -289,14 +289,14 @@ def main() -> None:
     # Today's staff, remembered across a restart (edge/state/staff-<day>.json + Supabase): loaded
     # BEFORE the cameras start, so a staff seen again gets their track_id back and a customer
     # can never take the place of a staff the box already knows (edge/staff_memory.py)
-    branch_id = None
+    place_id = None
     if supa:
         try:
-            rows = supa.select("edge_device", "branch_id", edge_device_id=f"eq.{settings.edge_device_id}")
-            branch_id = rows[0].get("branch_id") if rows else None
+            rows = supa.select("edge_device", "place_id", edge_device_id=f"eq.{settings.edge_device_id}")
+            place_id = rows[0].get("place_id") if rows else None
         except Exception as exc:
-            log.warning("Branch of this edge box not read: %s", exc)
-    staff_memory = StaffMemory(visitors, body_matcher, supa, branch_id)
+            log.warning("Place of this edge box not read: %s", exc)
+    staff_memory = StaffMemory(visitors, body_matcher, supa, place_id)
     staff_memory.load()
     staff_memory.sync_db()
 
