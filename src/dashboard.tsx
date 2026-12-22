@@ -65,6 +65,65 @@ const ADMIN_NAV: { key: AdminKey; label: string; icon: ReactNode }[] = [
 ]
 const adminPath = (key: AdminKey) => (key === 'overview' ? '/admin' : `/admin/${key}`)
 
+// Profile icon in the sidebar: a circle with a picture of the signed-in staff's role
+// (staff.role). Any other role, or none, shows a person.
+const ROLE_GLYPHS: Record<string, ReactNode> = {
+  // shield with a tick
+  Admin: <path d="M12 6.5l4.5 1.6v3.3c0 2.9-1.9 5-4.5 6-2.6-1-4.5-3.1-4.5-6V8.1zM10 12l1.5 1.5 2.8-3" />,
+  // price tag
+  Sales: (
+    <>
+      <path d="M7 7h5l5 5-5 5-5-5z" />
+      <circle cx="9.6" cy="9.6" r="0.9" />
+    </>
+  ),
+  // megaphone
+  Marketing: <path d="M7 10.5v3h2l5 3V7.5l-5 3zM16 10a2.5 2.5 0 0 1 0 4" />,
+  // computer screen
+  IT: <path d="M6.5 7.5h11v7h-11zM10 17h4M12 14.5V17" />,
+  // coin with a dollar sign
+  Financial: (
+    <>
+      <circle cx="12" cy="12" r="5" />
+      <path d="M13.5 10.2c-.3-.5-.9-.8-1.6-.8-.9 0-1.6.5-1.6 1.2 0 1.6 3.4.9 3.4 2.6 0 .7-.7 1.3-1.7 1.3-.8 0-1.4-.4-1.7-1M12 8.6v.8M12 14.5v.9" />
+    </>
+  ),
+  // shopping cart
+  'E-Commerce': (
+    <>
+      <path d="M6.5 7.5h1.6l1.4 6.5h6.2l1.3-4.6H8.7" />
+      <circle cx="10.2" cy="16.3" r="0.8" />
+      <circle cx="15" cy="16.3" r="0.8" />
+    </>
+  ),
+  // camera
+  Content: (
+    <>
+      <path d="M7 9.5h2l1-1.5h4l1 1.5h2v6H7z" />
+      <circle cx="12" cy="12.6" r="1.8" />
+    </>
+  ),
+  // box
+  Warehouse: <path d="M12 6.8l5 2.6v5.2l-5 2.6-5-2.6V9.4zM7 9.4l5 2.6 5-2.6M12 12v5.2" />,
+  // briefcase
+  Management: <path d="M6.5 9.5h11v7h-11zM9.5 9.5V8h5v1.5M6.5 12.5h11" />,
+}
+
+function RoleIcon({ role }: { role: string | null }) {
+  const glyph = (role && ROLE_GLYPHS[role]) ?? (
+    <>
+      <circle cx="12" cy="10" r="3.2" />
+      <path d="M6.2 18.6c1.2-2.4 3.3-3.6 5.8-3.6s4.6 1.2 5.8 3.6" />
+    </>
+  )
+  return (
+    <svg className="ds-account-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      {glyph}
+    </svg>
+  )
+}
+
 // Shield with a gear: Admin Panel
 function AdminIcon() {
   return (
@@ -1156,11 +1215,7 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
 
         {/* Signed-in user: profile icon, full name, username, role, then Sign out */}
         <div className="ds-account">
-          <svg className="ds-account-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <circle cx="12" cy="10" r="3.2" />
-            <path d="M6.2 18.6c1.2-2.4 3.3-3.6 5.8-3.6s4.6 1.2 5.8 3.6" />
-          </svg>
+          <RoleIcon role={role} />
           <div className="ds-account-text">
             <span className="ds-account-name" title={fullName || userName}>{fullName || userName}</span>
             <span className="ds-account-user" title={userName}>{userName}</span>
