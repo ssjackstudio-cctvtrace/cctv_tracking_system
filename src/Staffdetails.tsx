@@ -257,7 +257,7 @@ export default function StaffDetailsPage({
     : [...STAFF_ROLES]
 
   return (
-    <>
+    <div className="nb-page">
       <BackButton label={tr("Back to Staff page")} onClick={onBack} />
       <h1>{isNew ? tr('Add Staff') : tr('Staff Details')}</h1>
       <p className="ds-lead">
@@ -386,14 +386,16 @@ export default function StaffDetailsPage({
               </label>
             </div>
           </section>
-
-          <div className="sf-footer">
-            <button type="button" className="mc-btn sf-save" disabled={saving} onClick={handleSave}>
-              {saving ? tr('Saving…') : isNew ? tr('Save Staff') : tr('Update Staff')}
-            </button>
-          </div>
         </>
       )}
-    </>
+
+      {(isNew || staff) && !loading && (
+        <div className="sf-footer">
+          <button type="button" className="mc-btn sf-save" disabled={saving} onClick={handleSave}>
+            {saving ? tr('Saving…') : isNew ? tr('Save Staff') : tr('Update Staff')}
+          </button>
+        </div>
+      )}
+    </div>
   )
 }

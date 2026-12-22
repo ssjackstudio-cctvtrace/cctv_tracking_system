@@ -57,6 +57,13 @@
 .nb-pin-dot { width: 16px; height: 16px; border-radius: 50%; background: #f2a93b; border: 3px solid #10202b; box-shadow: 0 0 0 2px #fff; }
 
 /* Save button pinned to the bottom right of the page */
+/* New / Edit Company and Staff: the page fills the screen, so the Save / Update
+   button sits at the bottom right even when the form is short */
+.nb-page { display: flex; flex-direction: column; min-height: 100%; }
+.nb-page > .nb-footer,
+.nb-page > .sf-footer { margin-top: auto; }
+.nb-page > button { align-self: flex-start; } /* "Back to …" keeps its own width */
+
 .nb-footer {
   position: sticky;
   bottom: 0;

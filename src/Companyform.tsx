@@ -90,7 +90,7 @@ export default function CompanyFormPage({ companyId, onBack }: { companyId?: str
   }
 
   return (
-    <>
+    <div className="nb-page">
       <button type="button" className="bc-btn nb-back" onClick={onBack}>
         <ArrowLeftIcon />
         {tr('Back to Company Menu')}
@@ -131,6 +131,6 @@ export default function CompanyFormPage({ companyId, onBack }: { companyId?: str
           </div>
         </>
       )}
-    </>
+    </div>
   )
 }
