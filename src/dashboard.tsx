@@ -946,10 +946,17 @@ function LiveClock() {
   return <time className="ds-clock" dateTime={now.toISOString()}>{text}</time>
 }
 
-// userName: the signed-in username; isAdmin: staff.role is 'Admin' (Admin Panel shown)
-type DashboardProps = { userName: string; isAdmin: boolean; onSignOut: () => void }
+// userName: the signed-in username; fullName / role: from the staff record;
+// isAdmin: staff.role is 'Admin' (Admin Panel shown)
+type DashboardProps = {
+  userName: string
+  fullName: string
+  role: string | null
+  isAdmin: boolean
+  onSignOut: () => void
+}
 
-export default function Dashboard({ userName, isAdmin, onSignOut }: DashboardProps) {
+export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut }: DashboardProps) {
   const lang = useLang() // English / 中文 / Melayu: the whole page redraws when it changes
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -1147,9 +1154,22 @@ export default function Dashboard({ userName, isAdmin, onSignOut }: DashboardPro
         <div className="ds-live"><i /> {tr("System online")}</div>
         <LiveClock />
 
+        {/* Signed-in user: profile icon, full name, username, role, then Sign out */}
         <div className="ds-account">
-          <span className="ds-account-name" title={userName}>{userName}</span>
+          <svg className="ds-account-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <circle cx="12" cy="10" r="3.2" />
+            <path d="M6.2 18.6c1.2-2.4 3.3-3.6 5.8-3.6s4.6 1.2 5.8 3.6" />
+          </svg>
+          <div className="ds-account-text">
+            <span className="ds-account-name" title={fullName || userName}>{fullName || userName}</span>
+            <span className="ds-account-user" title={userName}>{userName}</span>
+            {role && <span className="ds-account-role">{tr(role)}</span>}
+          </div>
           <button type="button" className="ds-signout" onClick={onSignOut}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
             {tr("Sign out")}
           </button>
         </div>

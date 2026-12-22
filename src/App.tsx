@@ -24,7 +24,7 @@ function formatCountdown(seconds: number): string {
 }
 
 // The signed-in user of this tab (from user_login / user_check)
-type User = { username: string; role: string | null }
+type User = { username: string; fullName: string; role: string | null }
 const isAdminRole = (role: string | null) => role === 'Admin'
 
 function readToken(): string | null {
@@ -94,9 +94,9 @@ export default function App() {
       return
     }
     supabase.rpc('user_check').then(({ data, error }) => {
-      const u = data as User | null
+      const u = data as { username: string; full_name?: string; role: string | null } | null
       if (!error && u && u.username) {
-        setUser({ username: u.username, role: u.role ?? null })
+        setUser({ username: u.username, fullName: u.full_name ?? '', role: u.role ?? null })
       } else {
         setAdminToken(null)
         saveToken(null)
@@ -178,14 +178,14 @@ export default function App() {
   async function signIn(name: string, password: string): Promise<string | null> {
     const { data, error } = await supabase.rpc('user_login', { p_username: name, p_password: password })
     if (error) return error.message
-    const result = data as { token: string; username: string; role: string | null; expires_at?: string } | null
+    const result = data as { token: string; username: string; full_name?: string; role: string | null; expires_at?: string } | null
     if (!result) return tr('Wrong username or password.')
     saveExpiresAt(Date.now() + IDLE_LIMIT_MS)
     setAdminToken(result.token)
     saveToken(result.token)
     setSessionNotice('')
     setScreen('start') // signing out later goes back to the start page
-    setUser({ username: result.username, role: result.role ?? null })
+    setUser({ username: result.username, fullName: result.full_name ?? '', role: result.role ?? null })
     return null
   }
 
@@ -235,7 +235,13 @@ export default function App() {
 
   return (
     <>
-      <Dashboard userName={user.username} isAdmin={isAdminRole(user.role)} onSignOut={signOut} />
+      <Dashboard
+        userName={user.username}
+        fullName={user.fullName}
+        role={user.role}
+        isAdmin={isAdminRole(user.role)}
+        onSignOut={signOut}
+      />
       {warningLeft !== null && (
         <div className="idle-overlay">
           <div
