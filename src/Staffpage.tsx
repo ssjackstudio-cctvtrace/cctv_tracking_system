@@ -50,6 +50,9 @@ export type AccountRequest = {
   created_at: string
 }
 
+// A new password from Password Recovery, waiting for approval (supabase/password_recovery.sql)
+type ResetRequest = Pick<AccountRequest, 'staff_id' | 'full_name' | 'username' | 'gender'>
+
 // staff_id → username of the Approved accounts (USER_ACCOUNT itself cannot be read here)
 type Usernames = Record<string, string>
 
@@ -81,11 +84,13 @@ function StaffCard({ staff, username, onView }: { staff: StaffRow; username?: st
 // Account Request tab: one person waiting for approval
 function RequestCard({
   request,
+  reset,
   busy,
   onApprove,
   onReject,
 }: {
-  request: AccountRequest
+  request: ResetRequest
+  reset?: boolean // a password reset, not a new account
   busy: boolean
   onApprove: () => void
   onReject: () => void
@@ -97,6 +102,7 @@ function RequestCard({
         rows={[
           { label: 'Username', value: request.username },
           { label: 'Gender', value: request.gender ? tr(request.gender) : '-' },
+          ...(reset ? [{ label: 'Request', value: tr('Password reset') }] : []),
         ]}
       />
       <div className="mc-actions ar-actions">
@@ -133,6 +139,9 @@ export default function StaffPage({
   const [requestsLoading, setRequestsLoading] = useState(true)
   const [requestsError, setRequestsError] = useState('')
   const [toReject, setToReject] = useState<AccountRequest | null>(null)
+  const [resets, setResets] = useState<ResetRequest[]>([])
+  const [resetsError, setResetsError] = useState('')
+  const [toReset, setToReset] = useState<{ request: ResetRequest; approve: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
@@ -177,6 +186,11 @@ export default function StaffPage({
       else setRequests((data ?? []) as AccountRequest[])
       setRequestsLoading(false)
     })
+    supabase.rpc('password_reset_requests').then(({ data, error }) => {
+      if (cancelled) return
+      if (error) setResetsError(error.message)
+      else setResets((data ?? []) as ResetRequest[])
+    })
     return () => {
       cancelled = true
     }
@@ -206,13 +220,36 @@ export default function StaffPage({
     setNotice({ type: 'success', text: tr('The account {0} is rejected and deleted', r.username) })
   }
 
-  const filteredRequests = useMemo(() => {
+  // Password reset: approved = the new password works; rejected = the old one stays
+  async function confirmReset() {
+    if (!toReset) return
+    const { request: r, approve } = toReset
+    setBusy(true)
+    const { error } = await supabase.rpc(approve ? 'approve_password_reset' : 'reject_password_reset', { p_staff_id: r.staff_id })
+    setBusy(false)
+    setToReset(null)
+    if (error) {
+      setNotice({ type: 'error', text: tr('Failed to answer the password reset of {0}: {1}', r.username, tr(error.message)) })
+      return
+    }
+    setResets((prev) => prev.filter((x) => x.staff_id !== r.staff_id))
+    setNotice({
+      type: 'success',
+      text: approve
+        ? tr('The new password of {0} is approved', r.username)
+        : tr('The new password of {0} is rejected. The old password stays.', r.username),
+    })
+  }
+
+  const [filteredRequests, filteredResets] = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return requests.filter((r) => {
+    const match = (r: ResetRequest) => {
       if (gender && r.gender !== gender) return false
       return !q || [r.full_name, r.username].some((v) => v.toLowerCase().includes(q))
-    })
-  }, [requests, search, gender])
+    }
+    return [requests.filter(match), resets.filter(match)]
+  }, [requests, resets, search, gender])
+  const requestCount = requests.length + resets.length
 
   // Live filtering: runs on every keystroke / filter change
   const filtered = useMemo(() => {
@@ -244,7 +281,7 @@ export default function StaffPage({
       <div className="tabs">
         <button type="button" className={tab === 'request' ? 'active' : ''} onClick={() => setParams({ tab: 'request' }, { replace: true })}>
           {tr('Account Request')}
-          {requests.length > 0 && ` (${requests.length})`}
+          {requestCount > 0 && ` (${requestCount})`}
         </button>
         <button type="button" className={tab === 'approved' ? 'active' : ''} onClick={() => setParams({}, { replace: true })}>
           {tr('Approved')}
@@ -274,8 +311,9 @@ export default function StaffPage({
 
       {requestsLoading && <p className="ds-empty">{tr("Loading…")}</p>}
       {requestsError && <p className="ds-error">{tr("Failed to load the account requests:")} {requestsError}</p>}
-      {!requestsLoading && !requestsError && requests.length === 0 && <p className="ds-empty">{tr("No account requests.")}</p>}
-      {requests.length > 0 && filteredRequests.length === 0 && <p className="ds-empty">{tr("No account requests match your search.")}</p>}
+      {resetsError && <p className="ds-error">{tr("Failed to load the password reset requests:")} {resetsError}</p>}
+      {!requestsLoading && !requestsError && !resetsError && requestCount === 0 && <p className="ds-empty">{tr("No account requests.")}</p>}
+      {requestCount > 0 && filteredRequests.length + filteredResets.length === 0 && <p className="ds-empty">{tr("No account requests match your search.")}</p>}
 
       <div className="mp-grid">
         {filteredRequests.map((r) => (
@@ -285,6 +323,16 @@ export default function StaffPage({
             busy={busy}
             onApprove={() => onApprove(r.staff_id)}
             onReject={() => setToReject(r)}
+          />
+        ))}
+        {filteredResets.map((r) => (
+          <RequestCard
+            key={`reset-${r.staff_id}`}
+            request={r}
+            reset
+            busy={busy}
+            onApprove={() => setToReset({ request: r, approve: true })}
+            onReject={() => setToReset({ request: r, approve: false })}
           />
         ))}
       </div>
@@ -342,6 +390,26 @@ export default function StaffPage({
         ))}
       </div>
       </>
+      )}
+
+      {toReset && (
+        <div className="bp-overlay">
+          <div className="bp-dialog" role="alertdialog" aria-modal="true" aria-labelledby="pr-confirm-text">
+            <p id="pr-confirm-text">
+              {toReset.approve
+                ? tr('Approve the new password of {0} ({1})? First check with this staff that they asked for it.', toReset.request.full_name, toReset.request.username)
+                : tr('Reject the new password of {0} ({1})? The old password stays.', toReset.request.full_name, toReset.request.username)}
+            </p>
+            <div className="actions">
+              <button className={toReset.approve ? 'bc-btn ar-approve' : 'bc-btn bc-btn-danger'} disabled={busy} onClick={confirmReset}>
+                {toReset.approve ? tr('Yes, approve') : tr('Yes, reject')}
+              </button>
+              <button className="bc-btn" autoFocus disabled={busy} onClick={() => setToReset(null)}>
+                {tr('Cancel')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {toReject && (

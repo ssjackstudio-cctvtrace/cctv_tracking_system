@@ -7,6 +7,7 @@ import './Places.css'
 import './Newplace.css'
 import './Admin.css'
 import { tr } from './i18n'
+import { useDiscardGuard } from './Discardguard'
 
 type Notice = { type: 'success' | 'error'; text: string }
 
@@ -34,6 +35,13 @@ export default function CompanyFormPage({ companyId, onBack }: { companyId?: str
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [stored, setStored] = useState({ regNo: '', name: '' }) // as last loaded / saved
+  const guard = useDiscardGuard(
+    !saved && (regNo !== stored.regNo || name !== stored.name),
+    isNew
+      ? tr('Do you want to discard adding this company? The details you entered will not be saved.')
+      : tr('Do you want to discard editing this company? Your changes will not be saved.'),
+  )
 
   useEffect(() => {
     if (!companyId) return
@@ -49,6 +57,7 @@ export default function CompanyFormPage({ companyId, onBack }: { companyId?: str
           const c = data as Company
           setRegNo(c.company_reg_no)
           setName(c.company_name)
+          setStored({ regNo: c.company_reg_no, name: c.company_name })
         }
         setLoading(false)
       })
@@ -86,11 +95,13 @@ export default function CompanyFormPage({ companyId, onBack }: { companyId?: str
     setSaving(false)
     if (error) return fail(tr('Failed to update the company {0}: {1}', company_name, saveError(error.message, error.code)))
     if (!data || data.length === 0) return fail(tr('Failed to update the company {0}: {1}', company_name, tr('permission denied')))
+    setStored({ regNo, name })
     setNotice({ type: 'success', text: tr('The company {0} is updated successfully', company_name) })
   }
 
   return (
     <div className="nb-page">
+      {guard.dialog}
       <button type="button" className="bc-btn nb-back" onClick={onBack}>
         <ArrowLeftIcon />
         {tr('Back to Company Menu')}

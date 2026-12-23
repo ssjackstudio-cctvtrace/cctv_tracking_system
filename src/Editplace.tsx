@@ -5,6 +5,7 @@ import './Places.css'
 import './Newplace.css'
 import PlaceTypeCompanyFields from './Placefields'
 import { tr } from './i18n'
+import { useDiscardGuard } from './Discardguard'
 
 const COLUMNS =
   'place_id, place_name, place_type, company_id, house_unit, street, township, formatted_address, postal_code, city, state, country, google_place_id, latitude, longitude, created_at'
@@ -201,6 +202,12 @@ function EditForm({ place, onBack }: { place: Place; onBack: () => void }) {
   const [saved, setSaved] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [mapError, setMapError] = useState('')
+  const formNow = JSON.stringify([name, placeType, companyId, details, fullAddress, createdAt])
+  const [storedForm] = useState(formNow)
+  const guard = useDiscardGuard(
+    !saved && formNow !== storedForm,
+    tr('Do you want to discard editing this place? Your changes will not be saved.'),
+  )
 
   const mapDiv = useRef<HTMLDivElement>(null)
   const autocompleteDiv = useRef<HTMLDivElement>(null)
@@ -363,6 +370,7 @@ function EditForm({ place, onBack }: { place: Place; onBack: () => void }) {
 
   return (
     <>
+      {guard.dialog}
       <BackButton onBack={onBack} />
 
       <h1 className="nb-title">

@@ -9,9 +9,10 @@ type Props = {
   onSignIn: (name: string, password: string) => Promise<string | null>
   notice?: string // e.g. "Your session has ended…"
   onBack: () => void // back to the start page
+  onForgot: () => void // to the Password Recovery page
 }
 
-export default function LoginPage({ onSignIn, notice, onBack }: Props) {
+export default function LoginPage({ onSignIn, notice, onBack, onForgot }: Props) {
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false) // true only while the eye is held down
@@ -63,7 +64,7 @@ export default function LoginPage({ onSignIn, notice, onBack }: Props) {
         )}
 
         <label className="lg-field">
-          {tr("Username")}
+          {tr("Username/Email")}
           <input
             type="text"
             autoComplete="username"
@@ -120,6 +121,9 @@ export default function LoginPage({ onSignIn, notice, onBack }: Props) {
 
         <button type="submit" className="lg-submit" disabled={busy}>
           {busy ? tr('Signing in…') : tr('Sign in')}
+        </button>
+        <button type="button" className="lg-back lg-forgot" onClick={onForgot} disabled={busy}>
+          {tr("Forgot Password")}
         </button>
         <button type="button" className="lg-back" onClick={onBack} disabled={busy}>
           {tr("Go back")}

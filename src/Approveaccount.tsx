@@ -9,6 +9,7 @@ import './Members.css'
 import './Newplace.css'
 import './Places.css'
 import { tr } from './i18n'
+import { useDiscardGuard } from './Discardguard'
 
 // Admin Panel → Staff → Account Request → Approved: the admin gives the staff no., place and
 // role; the account becomes Approved and the person can sign in.
@@ -34,6 +35,12 @@ export default function ApproveAccountPage({ staffId, onBack }: { staffId: strin
   const [saving, setSaving] = useState(false)
   const [approved, setApproved] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const guard = useDiscardGuard(
+    !approved &&
+      !!request &&
+      (staffNo !== (request.staff_no ?? '') || placeId !== (request.place_id ?? '') || role !== (request.role ?? '')),
+    tr('Do you want to discard approving this account? The details you entered will not be saved.'),
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -101,6 +108,7 @@ export default function ApproveAccountPage({ staffId, onBack }: { staffId: strin
 
   return (
     <div className="nb-page">
+      {guard.dialog}
       <BackButton label={tr('Back to Staff Menu')} onClick={onBack} />
       <h1>{tr('Approve Account')}</h1>
       <p className="ds-lead">{tr('Assign the staff no., place and role, then approve the staff.')}</p>

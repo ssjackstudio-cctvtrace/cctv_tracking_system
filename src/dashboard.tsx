@@ -17,6 +17,7 @@ import MemberPage from './Memberpage'
 import MemberDetailsPage from './Memberdetails'
 import StaffPage from './Staffpage'
 import ApproveAccountPage from './Approveaccount'
+import { confirmSignOut } from './Discardguard'
 import StaffDetailsPage from './Staffdetails'
 import TransactionsPage from './Transactionspage'
 import DataTable, { Badge } from './Datatable'
@@ -1230,7 +1231,7 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
             <span className="ds-account-user" title={userName}>{userName}</span>
             {role && <span className="ds-account-role">{tr(role)}</span>}
           </div>
-          <button type="button" className="ds-signout" onClick={onSignOut}>
+          <button type="button" className="ds-signout" onClick={() => confirmSignOut(onSignOut)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
             </svg>

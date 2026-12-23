@@ -8,6 +8,7 @@ import { BackButton, GENDERS, StatusBadge } from './Peoplecards'
 import { StaffPhotos, photoReady, uploadStaffPhotos, type PendingPhoto } from './Staffphotos'
 import './Members.css'
 import { tr } from './i18n'
+import { useDiscardGuard } from './Discardguard'
 
 // A place and its company (the staff's company comes from their place)
 type PlaceOption = Pick<Place, 'place_id' | 'place_name'> & { company: { company_name: string } | null }
@@ -103,6 +104,12 @@ export default function StaffDetailsPage({
   const [photosReload, setPhotosReload] = useState(0)
   // Add Staff: the staff row was created but some photos failed; Save again only retries the photos
   const [createdId, setCreatedId] = useState<string | null>(null)
+  const guard = useDiscardGuard(
+    photos.length > 0 || JSON.stringify(form) !== JSON.stringify(staff ? fromRow(staff) : EMPTY),
+    isNew
+      ? tr('Do you want to discard adding this staff? The details you entered will not be saved.')
+      : tr('Do you want to discard editing this staff? Your changes will not be saved.'),
+  )
 
   // Upload the photos that passed the check; keep the failed ones on the page.
   // Returns the error text, or '' when all are uploaded.
@@ -228,6 +235,7 @@ export default function StaffDetailsPage({
       if (photoError)
         return fail(tr("The staff {0} is added, but {1}. Click Save Staff to try the photos again.", staff_no, photoError))
       setNotice({ type: 'success', text: tr("The staff {0} is added successfully", staff_no) })
+      guard.allowLeave() // saved: open the new staff without asking
       onCreated?.(newId)
       return
     }
@@ -258,6 +266,7 @@ export default function StaffDetailsPage({
 
   return (
     <div className="nb-page">
+      {guard.dialog}
       <BackButton label={tr("Back to Staff page")} onClick={onBack} />
       <h1>{isNew ? tr('Add Staff') : tr('Staff Details')}</h1>
       <p className="ds-lead">

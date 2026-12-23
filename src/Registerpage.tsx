@@ -30,7 +30,7 @@ const USERNAME_RE = /^[A-Za-z0-9._-]{4,30}$/
 const today = () => new Date().toISOString().slice(0, 10)
 
 // Password box with an eye button on the right: press and hold to show, let go to hide
-function PasswordInput(props: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function PasswordInput(props: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const [show, setShow] = useState(false) // true only while the eye is held down
   return (
     <span className="lg-pw">

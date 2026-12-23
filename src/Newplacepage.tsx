@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase'
 import './Places.css'
 import './Newplace.css'
 import { tr } from './i18n'
+import { useDiscardGuard } from './Discardguard'
 import PlaceTypeCompanyFields from './Placefields'
 import type { PlaceType } from './types'
 
@@ -143,6 +144,12 @@ export default function NewPlacePage({ onBack }: { onBack: () => void }) {
   const [saved, setSaved] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [mapError, setMapError] = useState('')
+  const formNow = JSON.stringify([name, placeType, companyId, details, createdAt])
+  const [emptyForm] = useState(formNow)
+  const guard = useDiscardGuard(
+    !saved && formNow !== emptyForm,
+    tr('Do you want to discard adding this place? The details you entered will not be saved.'),
+  )
 
   const mapDiv = useRef<HTMLDivElement>(null)
   const autocompleteDiv = useRef<HTMLDivElement>(null)
@@ -301,6 +308,7 @@ export default function NewPlacePage({ onBack }: { onBack: () => void }) {
 
   return (
     <>
+      {guard.dialog}
       <button type="button" className="bc-btn nb-back" onClick={onBack}>
         <ArrowLeftIcon />
         {tr("Back to Place Menu")}

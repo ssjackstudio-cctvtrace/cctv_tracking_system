@@ -129,6 +129,16 @@
 .lg-back:hover { color: #16242d; text-decoration: underline; }
 .lg-back:focus-visible { outline: 2px solid #f2a93b; outline-offset: 1px; }
 
+.lg-forgot { color: #0369a1; text-decoration: underline; }
+.lg-forgot + .lg-back { margin-top: 0.35rem; }
+
+/* Password Recovery: the name and new password boxes slide down after Proceed */
+.lg-page .lg-card.lg-card--recovery { transform: translateY(-90px); margin-bottom: -90px; } /* the card keeps its place when it grows */
+.lg-card--recovery .lg-pw input::-ms-reveal { display: none; }
+.lg-reveal { animation: lg-reveal 0.35s ease-out; }
+@keyframes lg-reveal { from { opacity: 0; transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .lg-reveal { animation: none; } }
+
 .lg-loading { color: #9db2bb; }
 
 /* "Are you still there?" warning after 8 minutes of inactivity */

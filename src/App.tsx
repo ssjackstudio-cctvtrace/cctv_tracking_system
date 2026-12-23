@@ -4,6 +4,7 @@ import Dashboard from './dashboard'
 import LoginPage from './Loginpage'
 import StartPage from './Startpage'
 import RegisterPage from './Registerpage'
+import RecoveryPage from './Recoverypage'
 import './Login.css'
 import { tr, useLang } from './i18n'
 
@@ -65,7 +66,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null)
   const [ready, setReady] = useState(false) // saved session checked
   const [sessionNotice, setSessionNotice] = useState('') // shown on the sign-in page
-  const [screen, setScreen] = useState<'start' | 'login' | 'register'>('start') // page shown when signed out
+  const [screen, setScreen] = useState<'start' | 'login' | 'register' | 'recovery'>('start') // page shown when signed out
   const [warningLeft, setWarningLeft] = useState<number | null>(null) // seconds left while the warning shows
   const warningRef = useRef(false)
   const lastActivityRef = useRef(0) // last mouse / key / touch / scroll (ms)
@@ -179,7 +180,7 @@ export default function App() {
     const { data, error } = await supabase.rpc('user_login', { p_username: name, p_password: password })
     if (error) return error.message
     const result = data as { token: string; username: string; full_name?: string; role: string | null; expires_at?: string } | null
-    if (!result) return tr('Wrong username or password.')
+    if (!result) return tr('Wrong username/email or password.')
     saveExpiresAt(Date.now() + IDLE_LIMIT_MS)
     setAdminToken(result.token)
     saveToken(result.token)
@@ -219,12 +220,17 @@ export default function App() {
   if (!user) {
     if (screen === 'register')
       return <RegisterPage onSignIn={() => setScreen('login')} onBack={() => setScreen('start')} />
+    if (screen === 'recovery') return <RecoveryPage onSignIn={() => setScreen('login')} />
     if (screen === 'start')
       return <StartPage onSignIn={() => setScreen('login')} onRegister={() => setScreen('register')} />
     return (
       <LoginPage
         onSignIn={signIn}
         notice={sessionNotice}
+        onForgot={() => {
+          setSessionNotice('')
+          setScreen('recovery')
+        }}
         onBack={() => {
           setSessionNotice('')
           setScreen('start')
