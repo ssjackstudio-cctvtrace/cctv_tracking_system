@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import { TABLES } from './Usetable'
 import type { Place, Staff } from './types'
 import { DetailList, GENDERS, StatusBadge, orDash } from './Peoplecards'
-import { EditIcon } from './Companiespage'
+import { EditIcon, NoticeIcon } from './Companiespage'
 import './Members.css'
 import './Places.css'
 import { tr } from './i18n'
@@ -18,7 +19,7 @@ export const STAFF_COLUMNS =
 const STATUSES: Staff['status'][] = ['Active', 'Inactive', 'Resigned']
 
 // Reads every staff (pages of 1,000, up to 10,000 rows)
-async function loadStaff(): Promise<StaffRow[]> {
+export async function loadStaff(): Promise<StaffRow[]> {
   const out: StaffRow[] = []
   for (let from = 0; from < 10000; from += 1000) {
     const { data, error } = await supabase
@@ -34,7 +35,22 @@ async function loadStaff(): Promise<StaffRow[]> {
   return out
 }
 
-// staff_id → username (supabase/staff_usernames.sql: USER_ACCOUNT itself cannot be read here)
+// A Pending account (supabase/account_approval.sql: account_requests).
+// new_staff: made by the registration, so there is no staff no. / place yet;
+// otherwise this person was already in the staff list.
+export type AccountRequest = {
+  staff_id: string
+  full_name: string
+  username: string
+  gender: Staff['gender']
+  new_staff: boolean
+  staff_no: string | null
+  place_id: string | null
+  role: string | null
+  created_at: string
+}
+
+// staff_id → username of the Approved accounts (USER_ACCOUNT itself cannot be read here)
 type Usernames = Record<string, string>
 
 function StaffCard({ staff, username, onView }: { staff: StaffRow; username?: string; onView: () => void }) {
@@ -62,7 +78,64 @@ function StaffCard({ staff, username, onView }: { staff: StaffRow; username?: st
   )
 }
 
-export default function StaffPage({ onView, onAdd }: { onView: (staffId: string) => void; onAdd: () => void }) {
+// Account Request tab: one person waiting for approval
+function RequestCard({
+  request,
+  busy,
+  onApprove,
+  onReject,
+}: {
+  request: AccountRequest
+  busy: boolean
+  onApprove: () => void
+  onReject: () => void
+}) {
+  return (
+    <div className="mc">
+      <h2 className="mc-title">{request.full_name}</h2>
+      <DetailList
+        rows={[
+          { label: 'Username', value: request.username },
+          { label: 'Gender', value: request.gender ? tr(request.gender) : '-' },
+        ]}
+      />
+      <div className="mc-actions ar-actions">
+        <button type="button" className="bc-btn ar-approve" disabled={busy} onClick={onApprove}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m5 12.5 4.5 4.5L19 7.5" />
+          </svg>
+          {tr('Approved')}
+        </button>
+        <button type="button" className="bc-btn bc-btn-delete" disabled={busy} onClick={onReject}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+          {tr('Rejected')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default function StaffPage({
+  onView,
+  onAdd,
+  onApprove,
+}: {
+  onView: (staffId: string) => void
+  onAdd: () => void
+  onApprove: (staffId: string) => void
+}) {
+  // Tab in the address (?tab=request), so "Back to Staff Menu" returns to the same tab
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'request' ? 'request' : 'approved'
+  const [requests, setRequests] = useState<AccountRequest[]>([])
+  const [requestsLoading, setRequestsLoading] = useState(true)
+  const [requestsError, setRequestsError] = useState('')
+  const [toReject, setToReject] = useState<AccountRequest | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
   const [staff, setStaff] = useState<StaffRow[]>([])
   const [usernames, setUsernames] = useState<Usernames>({})
   const [usernameError, setUsernameError] = useState('')
@@ -98,28 +171,126 @@ export default function StaffPage({ onView, onAdd }: { onView: (staffId: string)
       if (error) setUsernameError(error.message)
       else setUsernames((data ?? {}) as Usernames)
     })
+    supabase.rpc('account_requests').then(({ data, error }) => {
+      if (cancelled) return
+      if (error) setRequestsError(error.message)
+      else setRequests((data ?? []) as AccountRequest[])
+      setRequestsLoading(false)
+    })
     return () => {
       cancelled = true
     }
   }, [])
 
+  // Hide the result message after a few seconds
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(null), 6000)
+    return () => clearTimeout(t)
+  }, [notice])
+
+  // Rejected: the account is deleted (and the staff record that the registration made)
+  async function confirmReject() {
+    if (!toReject) return
+    const r = toReject
+    setBusy(true)
+    const { error } = await supabase.rpc('reject_account', { p_staff_id: r.staff_id })
+    setBusy(false)
+    setToReject(null)
+    if (error) {
+      setNotice({ type: 'error', text: tr('Failed to reject the account {0}: {1}', r.username, tr(error.message)) })
+      return
+    }
+    setRequests((prev) => prev.filter((x) => x.staff_id !== r.staff_id))
+    if (r.new_staff) setStaff((prev) => prev.filter((x) => x.staff_id !== r.staff_id))
+    setNotice({ type: 'success', text: tr('The account {0} is rejected and deleted', r.username) })
+  }
+
+  const filteredRequests = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return requests.filter((r) => {
+      if (gender && r.gender !== gender) return false
+      return !q || [r.full_name, r.username].some((v) => v.toLowerCase().includes(q))
+    })
+  }, [requests, search, gender])
+
   // Live filtering: runs on every keystroke / filter change
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
+    // New people waiting for approval are not staff yet: only in Account Request
+    const waiting = new Set(requests.filter((r) => r.new_staff).map((r) => r.staff_id))
     return staff.filter((s) => {
+      if (waiting.has(s.staff_id)) return false
       if (place && s.place_id !== place) return false
       if (gender && s.gender !== gender) return false
       if (status && s.status !== status) return false
       if (!q) return true
       return [s.staff_no, s.full_name, s.email].some((v) => (v ?? '').toLowerCase().includes(q))
     })
-  }, [staff, search, place, gender, status])
+  }, [staff, requests, search, place, gender, status])
 
   return (
     <>
       <h1>{tr("Staff")}</h1>
       <p className="ds-lead">{tr("Search and view the staff of every place.")}</p>
 
+      {notice && (
+        <p className={`bp-notice bp-notice-${notice.type}`} role="status">
+          <NoticeIcon ok={notice.type === 'success'} />
+          <span>{notice.text}</span>
+        </p>
+      )}
+
+      <div className="tabs">
+        <button type="button" className={tab === 'request' ? 'active' : ''} onClick={() => setParams({ tab: 'request' }, { replace: true })}>
+          {tr('Account Request')}
+          {requests.length > 0 && ` (${requests.length})`}
+        </button>
+        <button type="button" className={tab === 'approved' ? 'active' : ''} onClick={() => setParams({}, { replace: true })}>
+          {tr('Approved')}
+        </button>
+      </div>
+
+      {tab === 'request' ? (
+      <>
+      <div className="mp-toolbar mp-toolbar--request">
+        <input
+          type="search"
+          className="mp-search"
+          placeholder={tr("Search name or username")}
+          aria-label={tr("Search account request")}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select className="mp-select" aria-label={tr("Filter by gender")} value={gender} onChange={(e) => setGender(e.target.value)}>
+          <option value="">{tr("All genders")}</option>
+          {GENDERS.map((g) => (
+            <option key={g} value={g}>
+              {tr(g)}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {requestsLoading && <p className="ds-empty">{tr("Loading…")}</p>}
+      {requestsError && <p className="ds-error">{tr("Failed to load the account requests:")} {requestsError}</p>}
+      {!requestsLoading && !requestsError && requests.length === 0 && <p className="ds-empty">{tr("No account requests.")}</p>}
+      {requests.length > 0 && filteredRequests.length === 0 && <p className="ds-empty">{tr("No account requests match your search.")}</p>}
+
+      <div className="mp-grid">
+        {filteredRequests.map((r) => (
+          <RequestCard
+            key={r.staff_id}
+            request={r}
+            busy={busy}
+            onApprove={() => onApprove(r.staff_id)}
+            onReject={() => setToReject(r)}
+          />
+        ))}
+      </div>
+      </>
+      ) : (
+      <>
       <div className="mp-toolbar mp-toolbar--staff">
         <input
           type="search"
@@ -161,6 +332,7 @@ export default function StaffPage({ onView, onAdd }: { onView: (staffId: string)
       {loading && <p className="ds-empty">{tr("Loading…")}</p>}
       {loadError && <p className="ds-error">{tr("Failed to load staff:")} {loadError}</p>}
       {usernameError && <p className="ds-error">{tr("Failed to load usernames:")} {usernameError}</p>}
+      {requestsError && <p className="ds-error">{tr("Failed to load the account requests:")} {requestsError}</p>}
       {!loading && !loadError && staff.length === 0 && <p className="ds-empty">{tr("No staff found.")}</p>}
       {!loading && staff.length > 0 && filtered.length === 0 && <p className="ds-empty">{tr("No staff match your search.")}</p>}
 
@@ -169,6 +341,26 @@ export default function StaffPage({ onView, onAdd }: { onView: (staffId: string)
           <StaffCard key={s.staff_id} staff={s} username={usernames[s.staff_id]} onView={() => onView(s.staff_id)} />
         ))}
       </div>
+      </>
+      )}
+
+      {toReject && (
+        <div className="bp-overlay">
+          <div className="bp-dialog" role="alertdialog" aria-modal="true" aria-labelledby="ar-confirm-text">
+            <p id="ar-confirm-text">
+              {tr('Reject and delete the account {0} of {1}? This cannot be undone.', toReject.username, toReject.full_name)}
+            </p>
+            <div className="actions">
+              <button className="bc-btn bc-btn-danger" disabled={busy} onClick={confirmReject}>
+                {tr('Yes, reject')}
+              </button>
+              <button className="bc-btn" autoFocus disabled={busy} onClick={() => setToReject(null)}>
+                {tr('Cancel')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
 }

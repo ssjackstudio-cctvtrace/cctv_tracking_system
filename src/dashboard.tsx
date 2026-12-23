@@ -16,6 +16,7 @@ import EventsPage, { type EventTab } from './Eventspage'
 import MemberPage from './Memberpage'
 import MemberDetailsPage from './Memberdetails'
 import StaffPage from './Staffpage'
+import ApproveAccountPage from './Approveaccount'
 import StaffDetailsPage from './Staffdetails'
 import TransactionsPage from './Transactionspage'
 import DataTable, { Badge } from './Datatable'
@@ -963,6 +964,14 @@ function StaffDetailsRoute() {
   return <StaffDetailsPage staffId={staffId} onBack={() => navigate('/admin/staff')} />
 }
 
+// /admin/staff/:staffId/approve: back to the Account Request tab
+function ApproveAccountRoute() {
+  const { staffId } = useParams()
+  const navigate = useNavigate()
+  if (!staffId) return <Navigate to="/admin/staff" replace />
+  return <ApproveAccountPage key={staffId} staffId={staffId} onBack={() => navigate('/admin/staff?tab=request')} />
+}
+
 // /admin/company/:companyId/edit
 function EditCompanyRoute() {
   const { companyId } = useParams()
@@ -1285,7 +1294,11 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
               <Route
                 path="/admin/staff"
                 element={
-                  <StaffPage onView={(id) => navigate(`/admin/staff/${id}`)} onAdd={() => navigate('/admin/staff/new')} />
+                  <StaffPage
+                    onView={(id) => navigate(`/admin/staff/${id}`)}
+                    onAdd={() => navigate('/admin/staff/new')}
+                    onApprove={(id) => navigate(`/admin/staff/${id}/approve`)}
+                  />
                 }
               />
               <Route
@@ -1298,6 +1311,7 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
                 }
               />
               <Route path="/admin/staff/:staffId" element={<StaffDetailsRoute />} />
+              <Route path="/admin/staff/:staffId/approve" element={<ApproveAccountRoute />} />
               <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
             </>
           ) : (

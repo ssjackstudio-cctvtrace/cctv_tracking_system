@@ -40,6 +40,39 @@
   .mp-toolbar--staff .mp-add { grid-column: 2; justify-self: end; }
 }
 
+/* Staff → Account Request tab (search + gender) and its card buttons */
+.mp-toolbar--request { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+@media (max-width: 760px) { .mp-toolbar--request { grid-template-columns: minmax(0, 1fr); } }
+.ar-actions { flex-wrap: wrap; gap: 0.4rem; }
+.ar-actions .bc-btn { padding: 0.4rem 0.55rem; }
+.ar-approve { background: #16803c; border-color: #16803c; color: #fff; }
+.ar-approve:hover:not(:disabled) { background: #12662f; }
+
+/* Approve Account: the existing staff no. under the Staff No box while typing */
+.aa-no { position: relative; }
+.aa-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 0.25rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #c9d3d0;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ds-text);
+  font-size: 0.88rem;
+  box-shadow: 0 6px 18px rgba(16, 32, 43, 0.15);
+}
+.aa-list-title { color: var(--ds-muted); font-size: 0.78rem; }
+.aa-used, .sf-field .aa-error { color: #b42318; font-weight: 600; }
+
 /* Cards: 4 per row expanded, 2 per row collapsed */
 .mp-grid { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ds--collapsed .mp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -7,15 +7,16 @@ import { tr } from './i18n'
 
 // Register: a staff without a user account creates one (username + password).
 //   Load details clicked   the name is in STAFF: staff no., phone, email, gender and date of
-//                          birth are read from STAFF; corrections are saved to STAFF.
+//                          birth are read from STAFF; corrections are saved on approval.
 //   not clicked            a new staff: the details are typed here and the staff no. stays
-//                          empty. An admin assigns it and sets the staff to Active.
+//                          empty: an admin assigns it.
+// Every account is Pending until an admin approves it (Admin Panel → Staff → Account Request).
 // The staff no. can never be typed here: only an admin assigns it.
 //
-// Database functions (supabase/register_by_name.sql):
+// Database functions (supabase/register_by_name.sql, account_approval.sql):
 //   register_staff_names()        names of Active staff without an account
 //   register_lookup(p_full_name)  that staff's details and staff no., or null
-//   register_user(...)            updates / adds STAFF, creates USER_ACCOUNT
+//   register_user(...)            adds a new STAFF, creates a Pending USER_ACCOUNT
 
 type Props = {
   onSignIn: () => void // to the sign-in page, after registering
@@ -153,7 +154,7 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
     if (password !== password2) return setError(tr('The two passwords are not the same.'))
 
     setBusy(true)
-    const { data, error } = await supabase.rpc('register_user', {
+    const { error } = await supabase.rpc('register_user', {
       p_staff_no: staffNo || null, // null: new staff, the admin assigns it
       p_full_name: fullName.trim(),
       p_phone_number: p || null,
@@ -167,11 +168,7 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
     if (error) return setError(error.message)
     setPassword('')
     setPassword2('')
-    setDone(
-      (data as { pending?: boolean } | null)?.pending
-        ? tr('Your account {0} is registered. You can sign in after your administrator assigns your staff no. and activates it.', username.trim())
-        : tr('Your account {0} is ready. Sign in with your username and password.', username.trim()),
-    )
+    setDone(tr('Your account {0} is registered. You can sign in after your administrator approves it.', username.trim()))
   }
 
   if (done) {
