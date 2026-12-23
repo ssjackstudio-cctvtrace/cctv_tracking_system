@@ -186,7 +186,7 @@
 /* [ big profile icon ]  full name (wraps if long)
                          username
                          role [settings icon]
-   [Profile Details]  [Sign Out]   (own row, only after clicking the icon) */
+   [Profile Details]  [Sign Out]   beside the icon, over the page (hover or click) */
 .ds-account { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.7rem; row-gap: 0.15rem; align-items: center; }
 .ds-account-icon {
   grid-column: 1;
@@ -212,8 +212,32 @@
 .ds-settings[aria-expanded='true'] { background: var(--ds-ink-2); color: #fff; }
 .ds-settings:focus-visible { outline: 2px solid var(--ds-lens); outline-offset: 1px; }
 .ds-settings svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ds-account-menu { grid-column: 1 / -1; grid-row: 4; display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.6rem; }
-.ds-account-menu .ds-signout { gap: 0.5rem; padding: 0.5rem 0.7rem; }
+/* Beside the settings icon, over the page (left / top are set in dashboard.tsx) */
+.ds-account-menu {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 170px;
+  padding: 0.5rem;
+  border: 1px solid #3d5b6d;
+  border-radius: 8px;
+  background: var(--ds-ink);
+  box-shadow: 0 10px 28px rgba(16, 32, 43, 0.4);
+  font-size: 0.85rem;
+}
+.ds-account-menu .ds-signout { gap: 0.5rem; padding: 0.5rem 0.7rem; white-space: nowrap; }
+.ds-account-menu-arrow {
+  position: absolute;
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  border-left: 1px solid #3d5b6d;
+  border-bottom: 1px solid #3d5b6d;
+  background: var(--ds-ink);
+  transform: translateY(-50%) rotate(45deg);
+}
 .ds-signout {
   flex: none;
   display: inline-flex;

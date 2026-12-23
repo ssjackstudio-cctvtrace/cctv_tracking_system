@@ -1041,17 +1041,59 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
   const activeNav = (NAV.some((n) => n.key === section) ? section : section === 'profile' ? null : 'dashboard') as PageKey | null
   const activeAdmin = (ADMIN_NAV.some((n) => n.key === adminSection) ? adminSection : 'overview') as AdminKey
 
-  // Settings icon next to the role: opens Profile Details / Sign Out
+  // Settings icon next to the role: Profile Details / Sign Out open to the right of it, over the
+  // page. Pointing at the icon opens them until the mouse leaves; a click keeps them open.
   const [menuOpen, setMenuOpen] = useState(false)
-  const accountRef = useRef<HTMLDivElement>(null)
+  const [menuAt, setMenuAt] = useState({ left: 0, top: 0, arrow: 0 })
+  const [askSignOut, setAskSignOut] = useState(false) // "Do you want to sign out?"
+  const settingsRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const menuPinned = useRef(false) // opened with a click
+  const menuTimer = useRef<number | undefined>(undefined)
+
+  function openMenu(pinned: boolean) {
+    window.clearTimeout(menuTimer.current)
+    if (pinned || !menuOpen) menuPinned.current = pinned
+    setMenuOpen(true)
+  }
+  // Short wait, so the mouse can cross the gap between the icon and the buttons
+  function leaveMenu(e: { pointerType: string }) {
+    if (e.pointerType !== 'mouse' || menuPinned.current) return
+    window.clearTimeout(menuTimer.current)
+    menuTimer.current = window.setTimeout(() => setMenuOpen(false), 250)
+  }
+
+  // Place the buttons beside the icon, inside the window
+  useLayoutEffect(() => {
+    const icon = settingsRef.current?.getBoundingClientRect()
+    const box = menuRef.current
+    if (!menuOpen || !icon || !box) return
+    const middle = icon.top + icon.height / 2
+    const top = Math.max(8, Math.min(middle - box.offsetHeight / 2, window.innerHeight - box.offsetHeight - 8))
+    const left = Math.max(8, Math.min(icon.right + 12, window.innerWidth - box.offsetWidth - 8))
+    setMenuAt({ left, top, arrow: middle - top })
+  }, [menuOpen, lang])
+
   useEffect(() => {
     if (!menuOpen) return
-    accountRef.current?.scrollIntoView({ block: 'nearest' }) // the two buttons may be below the edge
-    const close = (e: PointerEvent) => {
-      if (!accountRef.current?.contains(e.target as Node)) setMenuOpen(false)
+    const close = () => setMenuOpen(false)
+    const onPointer = (e: PointerEvent) => {
+      const at = e.target as Node
+      if (!settingsRef.current?.contains(at) && !menuRef.current?.contains(at)) close()
     }
-    document.addEventListener('pointerdown', close)
-    return () => document.removeEventListener('pointerdown', close)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    const side = sideRef.current
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    window.addEventListener('resize', close)
+    side?.addEventListener('scroll', close) // the icon moves away from the buttons
+    return () => {
+      window.clearTimeout(menuTimer.current)
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', close)
+      side?.removeEventListener('scroll', close)
+    }
   }, [menuOpen])
 
   const mainRef = useRef<HTMLElement>(null)
@@ -1242,7 +1284,7 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
         <LiveClock />
 
         {/* Signed-in user: profile icon, full name, username, role + settings icon (Profile Details, Sign Out) */}
-        <div className="ds-account" ref={accountRef}>
+        <div className="ds-account">
           <RoleIcon role={role} />
           <div className="ds-account-text">
             <span className="ds-account-name" title={fullName || userName}>{fullName || userName}</span>
@@ -1252,10 +1294,12 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
               <button
                 type="button"
                 className="ds-settings"
+                ref={settingsRef}
                 aria-label={tr('Settings')}
-                title={tr('Settings')}
                 aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((v) => !v)}
+                onPointerEnter={(e) => e.pointerType === 'mouse' && openMenu(false)}
+                onPointerLeave={leaveMenu}
+                onClick={() => (menuOpen && menuPinned.current ? setMenuOpen(false) : openMenu(true))}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <circle cx="12" cy="12" r="3" />
@@ -1264,39 +1308,71 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
               </button>
             </span>
           </div>
-          {menuOpen && (
-            <div className="ds-account-menu">
-              <button
-                type="button"
-                className="ds-signout"
-                onClick={() => {
-                  setMenuOpen(false)
-                  navigate('/profile')
-                }}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21a8 8 0 0 1 16 0" />
-                </svg>
-                {tr('Profile Details')}
-              </button>
-              <button
-                type="button"
-                className="ds-signout"
-                onClick={() => {
-                  setMenuOpen(false)
-                  confirmSignOut(onSignOut)
-                }}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-                </svg>
-                {tr('Sign Out')}
-              </button>
-            </div>
-          )}
         </div>
       </aside>
+
+      {/* Outside the sidebar, so it can cover the page */}
+      {menuOpen && (
+        <div
+          className="ds-account-menu"
+          ref={menuRef}
+          style={{ left: menuAt.left, top: menuAt.top }}
+          onPointerEnter={() => window.clearTimeout(menuTimer.current)}
+          onPointerLeave={leaveMenu}
+        >
+          <i className="ds-account-menu-arrow" style={{ top: menuAt.arrow }} aria-hidden="true" />
+          <button
+            type="button"
+            className="ds-signout"
+            onClick={() => {
+              setMenuOpen(false)
+              navigate('/profile')
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" />
+            </svg>
+            {tr('Profile Details')}
+          </button>
+          <button
+            type="button"
+            className="ds-signout"
+            onClick={() => {
+              setMenuOpen(false)
+              setAskSignOut(true)
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
+            {tr('Sign Out')}
+          </button>
+        </div>
+      )}
+
+      {askSignOut && (
+        <div className="bp-overlay">
+          <div className="bp-dialog" role="alertdialog" aria-modal="true" aria-labelledby="so-text">
+            <p id="so-text">{tr('Do you want to sign out?')}</p>
+            <div className="actions">
+              <button
+                type="button"
+                className="bc-btn bc-btn-danger"
+                onClick={() => {
+                  setAskSignOut(false)
+                  confirmSignOut(onSignOut) // unsaved details: asks to discard them first
+                }}
+              >
+                {tr('Yes, sign out')}
+              </button>
+              <button type="button" className="bc-btn" autoFocus onClick={() => setAskSignOut(false)}>
+                {tr('Cancel')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="ds-main" ref={mainRef} onScroll={onMainScroll}>
         <Routes>
