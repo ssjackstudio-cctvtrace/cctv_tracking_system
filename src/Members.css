@@ -137,6 +137,8 @@
 .sf-title { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .sf-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 760px) { .sf-grid { grid-template-columns: minmax(0, 1fr); } }
+/* Profile Details: 2 per row with the sidebar expanded, 1 per row when it is collapsed */
+.ds--collapsed .pf-grid { grid-template-columns: minmax(0, 1fr); }
 .sf-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; font-size: 0.85rem; color: var(--ds-muted); }
 .sf-field input,
 .sf-field select {

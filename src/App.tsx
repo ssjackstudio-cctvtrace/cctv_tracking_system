@@ -247,6 +247,7 @@ export default function App() {
         role={user.role}
         isAdmin={isAdminRole(user.role)}
         onSignOut={signOut}
+        onProfileSaved={(username, fullName) => setUser((u) => u && { ...u, username, fullName })}
       />
       {warningLeft !== null && (
         <div className="idle-overlay">

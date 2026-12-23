@@ -18,6 +18,7 @@ import MemberDetailsPage from './Memberdetails'
 import StaffPage, { type SignedInUser } from './Staffpage'
 import ApproveAccountPage from './Approveaccount'
 import { confirmSignOut } from './Discardguard'
+import ProfilePage from './Profilepage'
 import StaffDetailsPage from './Staffdetails'
 import TransactionsPage from './Transactionspage'
 import DataTable, { Badge } from './Datatable'
@@ -47,6 +48,7 @@ const SUB_TITLES: { match: RegExp; title: string }[] = [
   { match: /^\/edge-device\/new$/, title: 'New AI Edge Box' },
   { match: /^\/edge-device\/[^/]+\/edit$/, title: 'Edit AI Edge Box' },
   { match: /^\/members\/[^/]+$/, title: 'Member Details' },
+  { match: /^\/profile$/, title: 'Profile Details' },
 ]
 
 const NAV: { key: PageKey; label: string; icon: ReactNode }[] = [
@@ -1023,9 +1025,10 @@ type DashboardProps = {
   role: string | null
   isAdmin: boolean
   onSignOut: () => void
+  onProfileSaved: (username: string, fullName: string) => void // Profile Details: show the new name
 }
 
-export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut }: DashboardProps) {
+export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut, onProfileSaved }: DashboardProps) {
   const lang = useLang() // English / 中文 / Melayu: the whole page redraws when it changes
   const me: SignedInUser = { username: userName, fullName }
   const navigate = useNavigate()
@@ -1034,8 +1037,22 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
   // Admin Panel pages (/admin/...): the sidebar shows the Admin Panel menu instead
   const inAdmin = isAdmin && section === 'admin'
   const adminSection = pathname.split('/')[2] || 'overview'
-  const activeNav = (NAV.some((n) => n.key === section) ? section : 'dashboard') as PageKey
+  // Profile Details is not in the menu: nothing is highlighted there
+  const activeNav = (NAV.some((n) => n.key === section) ? section : section === 'profile' ? null : 'dashboard') as PageKey | null
   const activeAdmin = (ADMIN_NAV.some((n) => n.key === adminSection) ? adminSection : 'overview') as AdminKey
+
+  // Settings icon next to the role: opens Profile Details / Sign Out
+  const [menuOpen, setMenuOpen] = useState(false)
+  const accountRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!menuOpen) return
+    accountRef.current?.scrollIntoView({ block: 'nearest' }) // the two buttons may be below the edge
+    const close = (e: PointerEvent) => {
+      if (!accountRef.current?.contains(e.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [menuOpen])
 
   const mainRef = useRef<HTMLElement>(null)
   const [sideOpen, setSideOpen] = useState(true) // sidebar starts shown
@@ -1224,20 +1241,60 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
         <div className="ds-live"><i /> {tr("System online")}</div>
         <LiveClock />
 
-        {/* Signed-in user: profile icon, full name, username, role, then Sign out */}
-        <div className="ds-account">
+        {/* Signed-in user: profile icon, full name, username, role + settings icon (Profile Details, Sign Out) */}
+        <div className="ds-account" ref={accountRef}>
           <RoleIcon role={role} />
           <div className="ds-account-text">
             <span className="ds-account-name" title={fullName || userName}>{fullName || userName}</span>
             <span className="ds-account-user" title={userName}>{userName}</span>
-            {role && <span className="ds-account-role">{tr(role)}</span>}
+            <span className="ds-account-rolerow">
+              {role && <span className="ds-account-role">{tr(role)}</span>}
+              <button
+                type="button"
+                className="ds-settings"
+                aria-label={tr('Settings')}
+                title={tr('Settings')}
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((v) => !v)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.8-1.17l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.17-2.8l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+              </button>
+            </span>
           </div>
-          <button type="button" className="ds-signout" onClick={() => confirmSignOut(onSignOut)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-            </svg>
-            {tr("Sign out")}
-          </button>
+          {menuOpen && (
+            <div className="ds-account-menu">
+              <button
+                type="button"
+                className="ds-signout"
+                onClick={() => {
+                  setMenuOpen(false)
+                  navigate('/profile')
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21a8 8 0 0 1 16 0" />
+                </svg>
+                {tr('Profile Details')}
+              </button>
+              <button
+                type="button"
+                className="ds-signout"
+                onClick={() => {
+                  setMenuOpen(false)
+                  confirmSignOut(onSignOut)
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+                </svg>
+                {tr('Sign Out')}
+              </button>
+            </div>
+          )}
         </div>
       </aside>
 
@@ -1255,6 +1312,7 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
             }
           />
           <Route path="/camera/*" element={<CameraPage />} />
+          <Route path="/profile" element={<ProfilePage onSaved={onProfileSaved} />} />
           <Route
             path="/edge-device"
             element={
