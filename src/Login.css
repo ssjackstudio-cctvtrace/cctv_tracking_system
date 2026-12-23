@@ -213,4 +213,6 @@
 .lg-small:hover:not(:disabled) { background: #f3f5f4; }
 .lg-small:disabled { opacity: 0.7; cursor: default; }
 .lg-hint { margin: -0.5rem 0 1rem; font-size: 0.82rem; color: #5d7079; }
+/* Edge shows its own eye in password boxes: only ours is needed */
+.lg-grid .lg-pw input::-ms-reveal { display: none; }
 .lg-ok { margin: 0.5rem 0 1.25rem; padding: 0.7rem 0.9rem; border-radius: 6px; background: #d5f3ea; color: #12684f; line-height: 1.5; }

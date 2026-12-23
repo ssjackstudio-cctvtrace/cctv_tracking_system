@@ -5,36 +5,79 @@ import { formatPhone, isFullMobile } from './phone'
 import './Login.css'
 import { tr } from './i18n'
 
-// Register: a staff who is already in the STAFF table but has no user account yet
-// creates one (username + password). Their name, phone, email, gender and date of birth
-// are read from STAFF and can be corrected here; the changes are saved to STAFF.
+// Register: a staff without a user account creates one (username + password).
+//   Load details clicked   the name is in STAFF: staff no., phone, email, gender and date of
+//                          birth are read from STAFF; corrections are saved to STAFF.
+//   not clicked            a new staff: the details are typed here and the staff no. stays
+//                          empty. An admin assigns it and sets the staff to Active.
+// The staff no. can never be typed here: only an admin assigns it.
 //
-// The staff no. is asked too: the database only shows a staff's details, and only
-// creates the account, when the name AND the staff no. belong to the same Active staff
-// without an account. This stops anyone who opens the site from reading another staff's
-// phone / email / date of birth, or taking their account (and their role).
-//
-// Database functions (supabase/place_company_user_account.sql):
-//   register_staff_names()                    names of Active staff without an account
-//   register_lookup(p_full_name, p_staff_no)  that staff's details, or null
-//   register_user(...)                        updates STAFF, creates USER_ACCOUNT
+// Database functions (supabase/register_by_name.sql):
+//   register_staff_names()        names of Active staff without an account
+//   register_lookup(p_full_name)  that staff's details and staff no., or null
+//   register_user(...)            updates / adds STAFF, creates USER_ACCOUNT
 
 type Props = {
   onSignIn: () => void // to the sign-in page, after registering
   onBack: () => void // back to the start page
 }
 
-type Details = { full_name: string; phone_number: string | null; email: string | null; gender: string | null; dob: string | null }
+type Details = { staff_no: string; full_name: string; phone_number: string | null; email: string | null; gender: string | null; dob: string | null }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const USERNAME_RE = /^[A-Za-z0-9._-]{4,30}$/
 const today = () => new Date().toISOString().slice(0, 10)
 
+// Password box with an eye button on the right: press and hold to show, let go to hide
+function PasswordInput(props: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  const [show, setShow] = useState(false) // true only while the eye is held down
+  return (
+    <span className="lg-pw">
+      <input
+        type={show ? 'text' : 'password'}
+        autoComplete="new-password"
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+        placeholder={props.placeholder}
+      />
+      <button
+        type="button"
+        className="lg-eye"
+        aria-label={tr('Hold to show password')}
+        title={tr('Hold to show password')}
+        aria-pressed={show}
+        onPointerDown={(e) => {
+          e.preventDefault() // keep the cursor in the password box
+          setShow(true)
+        }}
+        onPointerUp={() => setShow(false)}
+        onPointerLeave={() => setShow(false)}
+        onPointerCancel={() => setShow(false)}
+        onKeyDown={(e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault()
+            setShow(true)
+          }
+        }}
+        onKeyUp={() => setShow(false)}
+        onBlur={() => setShow(false)}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+          <circle cx="12" cy="12" r="3" />
+          {!show && <path d="M3 3l18 18" />}
+        </svg>
+      </button>
+    </span>
+  )
+}
+
 export default function RegisterPage({ onSignIn, onBack }: Props) {
   const [names, setNames] = useState<string[]>([])
   const [fullName, setFullName] = useState('')
-  const [staffNo, setStaffNo] = useState('')
-  const [verified, setVerified] = useState(false) // name + staff no. matched: details loaded
+  const [staffNo, setStaffNo] = useState('') // only from Load details, never typed
+  const [verified, setVerified] = useState(false) // the name is in STAFF: details loaded
   const [checking, setChecking] = useState(false)
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
@@ -55,36 +98,48 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
     })
   }, [])
 
-  // Name + staff no. → read that staff's details (phone, email, gender, date of birth)
+  // Registered: show the success message, then go to the sign-in page
+  useEffect(() => {
+    if (!done) return
+    const t = window.setTimeout(onSignIn, 5000)
+    return () => window.clearTimeout(t)
+  }, [done])
+
+  // Full name → read that staff's details (staff no., phone, email, gender, date of birth)
   async function lookUp() {
     setError('')
-    if (!fullName.trim() || !staffNo.trim()) return setError(tr('Choose your name and enter your staff no.'))
+    if (!fullName.trim()) return setError(tr('Enter your full name.'))
     setChecking(true)
-    const { data, error } = await supabase.rpc('register_lookup', { p_full_name: fullName.trim(), p_staff_no: staffNo.trim() })
+    const { data, error } = await supabase.rpc('register_lookup', { p_full_name: fullName.trim() })
     setChecking(false)
     if (error) return setError(error.message)
     const d = data as Details | null
-    if (!d) return setError(tr('No Active staff without an account has this name and staff no. Check both, or ask your administrator.'))
+    if (!d) return setError(tr('No staff details found for this name. Check the name, or fill in your details below and click Register.'))
     setFullName(d.full_name)
-    setPhone(d.phone_number ? formatPhone(d.phone_number) : '')
-    setEmail(d.email ?? '')
-    setGender(d.gender ?? '')
-    setDob(d.dob ?? '')
+    setStaffNo(d.staff_no)
+    // what STAFF does not have yet keeps what was typed here
+    if (d.phone_number) setPhone(formatPhone(d.phone_number))
+    if (d.email) setEmail(d.email)
+    if (d.gender) setGender(d.gender)
+    if (d.dob) setDob(d.dob)
     setVerified(true)
   }
 
-  // Change the name or staff no. after the check: check again
-  function changeIdentity(set: (v: string) => void) {
-    return (v: string) => {
-      set(v)
-      if (verified) setVerified(false)
-    }
+  // Another name after Load details: the loaded details belong to someone else, so clear them
+  function changeName(v: string) {
+    setFullName(v)
+    if (!verified) return
+    setVerified(false)
+    setStaffNo('')
+    setPhone('')
+    setEmail('')
+    setGender('')
+    setDob('')
   }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
-    if (!verified) return lookUp()
     const p = phone.trim()
     const m = email.trim()
     if (!fullName.trim()) return setError(tr('Enter your full name.'))
@@ -98,8 +153,8 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
     if (password !== password2) return setError(tr('The two passwords are not the same.'))
 
     setBusy(true)
-    const { error } = await supabase.rpc('register_user', {
-      p_staff_no: staffNo.trim(),
+    const { data, error } = await supabase.rpc('register_user', {
+      p_staff_no: staffNo || null, // null: new staff, the admin assigns it
       p_full_name: fullName.trim(),
       p_phone_number: p || null,
       p_email: m || null,
@@ -112,7 +167,11 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
     if (error) return setError(error.message)
     setPassword('')
     setPassword2('')
-    setDone(tr('Your account {0} is ready. Sign in with your username and password.', username.trim()))
+    setDone(
+      (data as { pending?: boolean } | null)?.pending
+        ? tr('Your account {0} is registered. You can sign in after your administrator assigns your staff no. and activates it.', username.trim())
+        : tr('Your account {0} is ready. Sign in with your username and password.', username.trim()),
+    )
   }
 
   if (done) {
@@ -143,7 +202,7 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
         </div>
 
         <h1>{tr('Register')}</h1>
-        <p className="lg-lead">{tr('For staff without a user account. Choose your name and enter your staff no. to load your details.')}</p>
+        <p className="lg-lead">{tr('For staff without a user account. Enter your full name, then load your details or fill them in.')}</p>
 
         {error && (
           <p className="lg-error" role="alert">
@@ -158,25 +217,20 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
               list="lg-staff-names"
               autoComplete="off"
               value={fullName}
-              onChange={(e) => changeIdentity(setFullName)(e.target.value)}
-              placeholder={tr('Choose or type your name')}
+              disabled={checking}
+              onChange={(e) => changeName(e.target.value)}
+              placeholder={tr('Type your full name')}
             />
             <datalist id="lg-staff-names">
-              {names.map((n) => (
-                <option key={n} value={n} />
-              ))}
+              {/* suggestions only while typing; any other name can be entered too */}
+              {fullName.trim() && names.map((n) => <option key={n} value={n} />)}
             </datalist>
           </label>
 
           <label className="lg-field">
-            {tr('Staff No *')}
+            {tr('Staff No.')}
             <span className="lg-inline">
-              <input
-                value={staffNo}
-                autoComplete="off"
-                onChange={(e) => changeIdentity(setStaffNo)(e.target.value)}
-                placeholder={tr('e.g. JS-0001')}
-              />
+              <input value={staffNo} disabled placeholder={tr('Assigned by admin')} />
               <button type="button" className="lg-small" onClick={lookUp} disabled={checking}>
                 {checking ? tr('Checking…') : verified ? tr('Loaded ✓') : tr('Load details')}
               </button>
@@ -189,7 +243,6 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
               type="tel"
               inputMode="numeric"
               autoComplete="tel"
-              disabled={!verified}
               value={phone}
               onChange={(e) => setPhone(formatPhone(e.target.value))}
               placeholder={tr('e.g. 012-345 6789')}
@@ -201,7 +254,6 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
             <input
               type="email"
               autoComplete="email"
-              disabled={!verified}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={tr('e.g. name@example.com')}
@@ -211,7 +263,7 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
 
           <label className="lg-field">
             {tr('Gender')}
-            <select disabled={!verified} value={gender} onChange={(e) => setGender(e.target.value)}>
+            <select value={gender} onChange={(e) => setGender(e.target.value)}>
               <option value="">{tr('Select gender')}</option>
               <option value="Male">{tr('Male')}</option>
               <option value="Female">{tr('Female')}</option>
@@ -220,14 +272,13 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
 
           <label className="lg-field">
             {tr('Date of Birth')}
-            <input type="date" disabled={!verified} min="1900-01-01" max={today()} value={dob} onChange={(e) => setDob(e.target.value)} />
+            <input type="date" min="1900-01-01" max={today()} value={dob} onChange={(e) => setDob(e.target.value)} />
           </label>
 
           <label className="lg-field">
             {tr('Username *')}
             <input
               autoComplete="username"
-              disabled={!verified}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder={tr('e.g. ali.sales')}
@@ -238,30 +289,17 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
 
           <label className="lg-field">
             {tr('Password *')}
-            <input
-              type="password"
-              autoComplete="new-password"
-              disabled={!verified}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={tr('At least 8 characters')}
-            />
+            <PasswordInput value={password} onChange={setPassword} placeholder={tr('At least 8 characters')} />
           </label>
 
           <label className="lg-field">
             {tr('Confirm password *')}
-            <input
-              type="password"
-              autoComplete="new-password"
-              disabled={!verified}
-              value={password2}
-              onChange={(e) => setPassword2(e.target.value)}
-            />
+            <PasswordInput value={password2} onChange={setPassword2} />
           </label>
         </div>
 
         <button type="submit" className="lg-submit" disabled={busy || checking}>
-          {busy ? tr('Registering…') : verified ? tr('Register') : tr('Load details')}
+          {busy ? tr('Registering…') : tr('Register')}
         </button>
         <button type="button" className="lg-back" onClick={onBack} disabled={busy}>
           {tr('Go back')}
