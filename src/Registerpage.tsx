@@ -201,7 +201,7 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
           </div>
         </div>
 
-        <h1>{tr('Register')}</h1>
+        <h1>{tr('User Registration')}</h1>
         <p className="lg-lead">{tr('For staff without a user account. Enter your full name, then load your details or fill them in.')}</p>
 
         {error && (
@@ -264,7 +264,7 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
           <label className="lg-field">
             {tr('Gender')}
             <select value={gender} onChange={(e) => setGender(e.target.value)}>
-              <option value="">{tr('Select gender')}</option>
+              <option value="">{tr('Select Gender')}</option>
               <option value="Male">{tr('Male')}</option>
               <option value="Female">{tr('Female')}</option>
             </select>
@@ -294,7 +294,7 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
 
           <label className="lg-field">
             {tr('Confirm password *')}
-            <PasswordInput value={password2} onChange={setPassword2} />
+            <PasswordInput value={password2} onChange={setPassword2} placeholder={tr('Reenter to confirm your password')} />
           </label>
         </div>
 
