@@ -3,7 +3,7 @@ import { supabase } from './lib/supabase'
 import { TABLES } from './Usetable'
 import { STAFF_ROLES, type Place, type Staff, type StaffEditable } from './types'
 import { formatPhone } from './phone'
-import { STAFF_COLUMNS, type StaffRow } from './Staffpage'
+import { STAFF_COLUMNS, isYou, type SignedInUser, type StaffRow } from './Staffpage'
 import { BackButton, GENDERS, StatusBadge } from './Peoplecards'
 import { StaffPhotos, photoReady, uploadStaffPhotos, type PendingPhoto } from './Staffphotos'
 import './Members.css'
@@ -83,10 +83,12 @@ function saveError(message: string, code?: string): string {
 
 // Add Staff (staffId undefined): empty form. View & Edit (staffId): the staff's saved details, editable.
 export default function StaffDetailsPage({
+  me,
   staffId,
   onBack,
   onCreated,
 }: {
+  me: SignedInUser
   staffId?: string
   onBack: () => void
   onCreated?: (staffId: string) => void
@@ -94,6 +96,7 @@ export default function StaffDetailsPage({
   const isNew = !staffId
   const [places, setPlaces] = useState<PlaceOption[]>([])
   const [staff, setStaff] = useState<StaffRow | null>(null)
+  const [username, setUsername] = useState<string>() // of this staff, only to show (YOU)
   const [form, setForm] = useState<Form>(EMPTY)
   const [loading, setLoading] = useState(!isNew)
   const [error, setError] = useState('')
@@ -173,6 +176,18 @@ export default function StaffDetailsPage({
         }
         setLoading(false)
       })
+    return () => {
+      cancelled = true
+    }
+  }, [staffId])
+
+  // Username of this staff (without it, only (YOU) is not shown)
+  useEffect(() => {
+    if (!staffId) return
+    let cancelled = false
+    supabase.rpc('staff_usernames').then(({ data }) => {
+      if (!cancelled) setUsername((data as Record<string, string> | null)?.[staffId])
+    })
     return () => {
       cancelled = true
     }
@@ -287,7 +302,9 @@ export default function StaffDetailsPage({
           <section className="mc pd-card sf-form">
             {!isNew && staff && (
               <h2 className="mc-title sf-title">
-                {staff.staff_no} <StatusBadge status={staff.status} />
+                {staff.staff_no}
+                {isYou(me, username, staff.full_name) && <span>{tr('(YOU)')}</span>}
+                <StatusBadge status={staff.status} />
               </h2>
             )}
             <div className="sf-grid">

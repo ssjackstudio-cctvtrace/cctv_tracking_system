@@ -15,7 +15,7 @@ import { EditEdgeDevicePage, NewEdgeDevicePage } from './Edgedeviceform'
 import EventsPage, { type EventTab } from './Eventspage'
 import MemberPage from './Memberpage'
 import MemberDetailsPage from './Memberdetails'
-import StaffPage from './Staffpage'
+import StaffPage, { type SignedInUser } from './Staffpage'
 import ApproveAccountPage from './Approveaccount'
 import { confirmSignOut } from './Discardguard'
 import StaffDetailsPage from './Staffdetails'
@@ -958,11 +958,11 @@ function EditEdgeDeviceRoute() {
 }
 
 // /admin/staff/:staffId
-function StaffDetailsRoute() {
+function StaffDetailsRoute({ me }: { me: SignedInUser }) {
   const { staffId } = useParams()
   const navigate = useNavigate()
   if (!staffId) return <Navigate to="/admin/staff" replace />
-  return <StaffDetailsPage staffId={staffId} onBack={() => navigate('/admin/staff')} />
+  return <StaffDetailsPage me={me} staffId={staffId} onBack={() => navigate('/admin/staff')} />
 }
 
 // /admin/staff/:staffId/approve: back to the Account Request tab
@@ -1027,6 +1027,7 @@ type DashboardProps = {
 
 export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut }: DashboardProps) {
   const lang = useLang() // English / 中文 / Melayu: the whole page redraws when it changes
+  const me: SignedInUser = { username: userName, fullName }
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const section = pathname.split('/')[1] || 'dashboard'
@@ -1296,6 +1297,7 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
                 path="/admin/staff"
                 element={
                   <StaffPage
+                    me={me}
                     onView={(id) => navigate(`/admin/staff/${id}`)}
                     onAdd={() => navigate('/admin/staff/new')}
                     onApprove={(id) => navigate(`/admin/staff/${id}/approve`)}
@@ -1306,12 +1308,13 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
                 path="/admin/staff/new"
                 element={
                   <StaffDetailsPage
+                    me={me}
                     onBack={() => navigate('/admin/staff')}
                     onCreated={(id) => navigate(`/admin/staff/${id}`, { replace: true })}
                   />
                 }
               />
-              <Route path="/admin/staff/:staffId" element={<StaffDetailsRoute />} />
+              <Route path="/admin/staff/:staffId" element={<StaffDetailsRoute me={me} />} />
               <Route path="/admin/staff/:staffId/approve" element={<ApproveAccountRoute />} />
               <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
             </>

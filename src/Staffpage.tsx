@@ -56,10 +56,18 @@ type ResetRequest = Pick<AccountRequest, 'staff_id' | 'full_name' | 'username' |
 // staff_id → username of the Approved accounts (USER_ACCOUNT itself cannot be read here)
 type Usernames = Record<string, string>
 
-function StaffCard({ staff, username, onView }: { staff: StaffRow; username?: string; onView: () => void }) {
+// The signed-in user of this tab: their own staff card / details show (YOU)
+export type SignedInUser = { username: string; fullName: string }
+export const isYou = (me: SignedInUser, username: string | undefined, fullName: string) =>
+  !!username && username === me.username && fullName === me.fullName
+
+function StaffCard({ staff, username, you, onView }: { staff: StaffRow; username?: string; you: boolean; onView: () => void }) {
   return (
     <div className="mc">
-      <h2 className="mc-title">{staff.staff_no}</h2>
+      <h2 className="mc-title">
+        {staff.staff_no}
+        {you && ` ${tr('(YOU)')}`}
+      </h2>
       <DetailList
         rows={[
           { label: 'Staff Name', value: staff.full_name },
@@ -124,10 +132,12 @@ function RequestCard({
 }
 
 export default function StaffPage({
+  me,
   onView,
   onAdd,
   onApprove,
 }: {
+  me: SignedInUser
   onView: (staffId: string) => void
   onAdd: () => void
   onApprove: (staffId: string) => void
@@ -386,7 +396,13 @@ export default function StaffPage({
 
       <div className="mp-grid">
         {filtered.map((s) => (
-          <StaffCard key={s.staff_id} staff={s} username={usernames[s.staff_id]} onView={() => onView(s.staff_id)} />
+          <StaffCard
+            key={s.staff_id}
+            staff={s}
+            username={usernames[s.staff_id]}
+            you={isYou(me, usernames[s.staff_id], s.full_name)}
+            onView={() => onView(s.staff_id)}
+          />
         ))}
       </div>
       </>
