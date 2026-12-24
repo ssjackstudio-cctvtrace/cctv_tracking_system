@@ -1,0 +1,165 @@
+/* Phone layout: top bar + bottom tabs instead of the sidebar (Phonelayout.tsx).
+   Uses the theme variables from dashboard.css. */
+.ds.ds--phone {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.ds--phone .ds-main { padding: 1rem 1rem 2rem; } /* the round Camera button stands above the bar */
+/* Save / Update button: right above the tabs, no page content showing under it */
+.ds--phone .nb-footer,
+.ds--phone .sf-footer { bottom: -2rem; }
+
+/* Title and description of every page: centered */
+.ds--phone .ds-main h1,
+.ds--phone .ds-lead { text-align: center; text-wrap: balance; }
+.ds--phone .ds-main h1 { overflow-wrap: anywhere; }
+.ds--phone .nb-title { justify-content: center; }
+
+.ph-top svg,
+.ph-tabs svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Top bar ---------- */
+.ph-top {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 60px;
+  padding-left: 0.75rem;
+  background: var(--ds-ink);
+  color: #e6eef1;
+}
+.ph-logo { flex: none; display: flex; border-radius: 8px; }
+.ph-logo .ds-logo { width: 38px; height: 38px; }
+.ph-heading { font-size: 0.85rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ds-lens); }
+.ph-account { align-self: stretch; margin-left: auto; min-width: 0; }
+.ph-account-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 100%;
+  max-width: 100%;
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ph-account-btn[aria-expanded='true'] { background: var(--ds-ink-2); }
+.ph-top .ds-account-icon { flex: none; stroke: #9db2bb; stroke-width: 1.4; }
+.ph-account-btn .ds-account-icon { width: 36px; height: 36px; }
+.ph-account-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.ph-user { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; color: #9db2bb; }
+.ph-role { font-size: 0.8rem; font-weight: 500; color: var(--ds-lens); }
+
+/* Profile menu, under the top bar on the right */
+.ph-account-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  box-sizing: border-box;
+  width: min(280px, 100vw);
+  max-height: calc(100dvh - 60px);
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--ds-ink);
+  box-shadow: 0 10px 28px rgba(16, 32, 43, 0.4);
+}
+.ph-who { display: flex; align-items: center; gap: 0.75rem; margin: 0 -1rem; padding: 0 1rem 1rem; border-bottom: 1px solid var(--ds-line); }
+.ph-who-text { flex: 1; display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; text-align: center; }
+.ph-name { font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.ph-account-actions { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 0; }
+.ph-account-actions .ds-signout { gap: 0.6rem; min-height: 42px; }
+/* one row, with its title (the hidden sidebar stacks them) */
+.ds--phone .ph-account-menu .ds-lang-title { display: block; }
+.ds--phone .ph-account-menu .ds-lang-buttons { flex-direction: row; }
+.ds--phone .ph-account-menu .ds-lang-buttons button { min-height: 40px; }
+.ds--phone .ph-account-menu .ds-lang-buttons button + button { border-top: 0; border-left: 1px solid var(--ds-line); }
+
+/* ---------- Bottom tabs: white with dark blue; the open page has the two swapped + a line above ---------- */
+.ph-tabs {
+  position: relative;
+  z-index: 30;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: #fff;
+  border-top: 1px solid #c9d3d0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.ph-tab {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  height: 100%;
+  min-height: 64px;
+  padding: 0.55rem 0.15rem 0.4rem;
+  border: 0;
+  border-top: 4px solid transparent;
+  background: #fff;
+  color: var(--ds-ink);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ph-tab svg { width: 24px; height: 24px; flex: none; }
+.ph-tab.active { background: var(--ds-ink); color: #fff; border-top-color: var(--ds-lens); }
+
+/* Camera: round button in the middle, standing out above the bar */
+.ph-camera {
+  justify-self: center;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-top: -16px;
+  border-radius: 50%;
+  background: var(--ds-ink);
+  color: #fff;
+  box-shadow: 0 0 0 4px #fff;
+}
+.ph-camera svg { width: 30px; height: 30px; }
+.ph-camera.active { box-shadow: 0 0 0 4px var(--ds-lens); }
+
+/* "More": the other pages, above the tab */
+.ph-more { position: relative; }
+.ph-more-menu {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  min-width: 190px;
+  background: #fff;
+  border: 1px solid #c9d3d0;
+  box-shadow: 0 -6px 20px rgba(16, 32, 43, 0.2);
+}
+.ph-more-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 46px;
+  padding: 0 1rem;
+  color: var(--ds-ink);
+  font-size: 0.9rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ph-more-menu a + a { border-top: 1px solid #c9d3d0; }
+.ph-more-menu svg { width: 20px; height: 20px; flex: none; }
+.ph-more-menu a.active { background: var(--ds-ink); color: #fff; }
+.ph-more-menu a.ph-more-admin { background: var(--ds-ink); color: var(--ds-lens); font-weight: 600; }
+
+.ph-logo:focus-visible,
+.ph-account-btn:focus-visible,
+.ph-tab:focus-visible,
+.ph-more-menu a:focus-visible { outline: 2px solid var(--ds-lens); outline-offset: -2px; }
+.ph-camera:focus-visible { outline: 2px solid var(--ds-lens); outline-offset: 5px; }

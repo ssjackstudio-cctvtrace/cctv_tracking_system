@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type UIEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import { TABLES } from './Usetable'
@@ -27,6 +27,7 @@ import { OPEN_MINUTES, closeMinutes } from './shopHours'
 import { CustomersLineChart, SLOT_MINUTES, type TimelineSlot } from './Cameradetails'
 import logoUrl from './assets/logo.png'
 import './dashboard.css'
+import { PhoneHeader, PhoneTabs, useIsPhone, type PhoneTab } from './Phonelayout'
 import { LANGS, getLang, setLang, tr, useLang, dateLocale, timeLocale } from './i18n'
 
 // Each sidebar page has its own web address, e.g. /camera.
@@ -51,6 +52,7 @@ const SUB_TITLES: { match: RegExp; title: string }[] = [
   { match: /^\/profile$/, title: 'Profile Details' },
 ]
 
+// On a phone, the last ones are under the "More" tab (PHONE_MORE)
 const NAV: { key: PageKey; label: string; icon: ReactNode }[] = [
   { key: 'dashboard', label: 'Dashboard', icon: <path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z" /> },
   { key: 'edge-device', label: 'AI Edge Device', icon: <path d="M6 6h12v12H6zM9.5 9.5h5v5h-5zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /> },
@@ -59,6 +61,8 @@ const NAV: { key: PageKey; label: string; icon: ReactNode }[] = [
   { key: 'members', label: 'Member', icon: <path d="M3 5h18v14H3zM8 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 16c.5-1.7 1.8-2.5 3-2.5s2.5.8 3 2.5M14 9h4M14 13h4" /> },
   { key: 'transactions', label: 'Transaction', icon: <path d="M3 7h16l-4-4M21 17H5l4 4" /> },
 ]
+
+const PHONE_MORE: PageKey[] = ['members', 'transactions']
 
 // Admin Panel menu: /admin (Overview), /admin/company, /admin/place, /admin/staff
 const ADMIN_NAV: { key: AdminKey; label: string; icon: ReactNode }[] = [
@@ -1099,82 +1103,7 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
   const mainRef = useRef<HTMLElement>(null)
   const [sideOpen, setSideOpen] = useState(true) // sidebar starts shown
   const sideRef = useRef<HTMLElement>(null)
-  const lastScrollRef = useRef(0)
-  const sideAnimRef = useRef<Animation | null>(null) // sidebar collapse / expand in progress
-  const pendingExpandRef = useRef<number | null>(null) // sidebar height when the expand started
-
-  // Sidebar collapse / expand always takes 0.5 s (no animation if the phone asks for reduced motion)
-  function sideDuration() {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500
-  }
-
-  // Phone layout (same width as the @media rule in dashboard.css):
-  // scrolling down the content -> collapse the top sidebar to give the content more room,
-  // scrolling back up to the very top of the content -> expand it again
-  function onMainScroll(e: UIEvent<HTMLElement>) {
-    const top = e.currentTarget.scrollTop
-    const delta = top - lastScrollRef.current
-    lastScrollRef.current = top
-
-    const side = sideRef.current
-    if (!side || sideAnimRef.current || !window.matchMedia('(max-width: 760px)').matches) return
-
-    if (sideOpen && delta > 0 && top > 10) {
-      // Shrink to the collapsed height first, then switch to the collapsed layout
-      const root = side.parentElement as HTMLElement
-      const from = side.offsetHeight
-      root.classList.add('ds--collapsed')
-      const to = side.offsetHeight
-      root.classList.remove('ds--collapsed')
-      const duration = sideDuration()
-      if (!duration) {
-        setSideOpen(false)
-        return
-      }
-      const anim = side.animate(
-        [
-          { height: `${from}px`, overflow: 'hidden' },
-          { height: `${to}px`, overflow: 'hidden' },
-        ],
-        { duration, easing: 'ease-out', fill: 'forwards' },
-      )
-      sideAnimRef.current = anim
-      anim.onfinish = () => setSideOpen(false)
-    } else if (!sideOpen && delta < 0 && top <= 0) {
-      // Back at the top: render the open layout, then grow it from the current height
-      pendingExpandRef.current = side.offsetHeight
-      setSideOpen(true)
-    }
-  }
-
-  // After the sidebar opens or closes: finish the collapse / start the expand animation
-  useLayoutEffect(() => {
-    sideAnimRef.current?.cancel()
-    sideAnimRef.current = null
-    const main = mainRef.current
-    // the content height just changed, so measure scrolling from here
-    if (main) lastScrollRef.current = main.scrollTop
-
-    const from = pendingExpandRef.current
-    pendingExpandRef.current = null
-    const side = sideRef.current
-    if (from === null || !side || !sideOpen) return
-    const to = side.offsetHeight
-    const duration = sideDuration()
-    if (!duration) return
-    const anim = side.animate(
-      [
-        { height: `${from}px`, overflow: 'hidden' },
-        { height: `${to}px`, overflow: 'hidden' },
-      ],
-      { duration, easing: 'ease-out' },
-    )
-    sideAnimRef.current = anim
-    anim.onfinish = () => {
-      if (sideAnimRef.current === anim) sideAnimRef.current = null
-      if (main) lastScrollRef.current = main.scrollTop
-    }
-  }, [sideOpen])
+  const isPhone = useIsPhone() // narrow screen: top bar + bottom tabs instead of the sidebar
 
   useEffect(() => {
     const label =
@@ -1187,8 +1116,27 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
     mainRef.current?.scrollTo({ top: 0 })
   }, [pathname, activeNav])
 
+  const phoneTabs: PhoneTab[] = inAdmin
+    ? ADMIN_NAV.map((n) => ({ ...n, to: adminPath(n.key), label: tr(n.label), active: activeAdmin === n.key }))
+    : NAV.map((n) => ({ ...n, to: `/${n.key}`, label: tr(n.label), active: activeNav === n.key }))
+  const underMore = (t: PhoneTab) => !inAdmin && (PHONE_MORE as string[]).includes(t.key)
+
   return (
-    <div className={sideOpen ? 'ds' : 'ds ds--collapsed'}>
+    <div className={isPhone ? 'ds ds--collapsed ds--phone' : sideOpen ? 'ds' : 'ds ds--collapsed'}>
+      {isPhone && (
+        <PhoneHeader
+          logo={<Logo />}
+          heading={inAdmin ? tr('Admin Panel') : undefined}
+          roleIcon={<RoleIcon role={role} />}
+          userName={userName}
+          fullName={fullName}
+          role={role}
+          onProfile={() => navigate('/profile')}
+          onSignOut={() => setAskSignOut(true)}
+        />
+      )}
+
+      {!isPhone && (
       <aside className="ds-side" ref={sideRef}>
         <div className="ds-side-head">
           <Link className="ds-brand" to="/dashboard" aria-label={tr("Go to dashboard")}>
@@ -1310,6 +1258,7 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
           </div>
         </div>
       </aside>
+      )}
 
       {/* Outside the sidebar, so it can cover the page */}
       {menuOpen && (
@@ -1374,7 +1323,7 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
         </div>
       )}
 
-      <main className="ds-main" ref={mainRef} onScroll={onMainScroll}>
+      <main className="ds-main" ref={mainRef}>
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route
@@ -1465,6 +1414,17 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </main>
+
+      {isPhone && (
+        <PhoneTabs
+          key={inAdmin ? 'admin' : 'main'}
+          label={inAdmin ? tr('Admin Panel') : tr('Main')}
+          tabs={phoneTabs.filter((t) => !underMore(t))}
+          centerKey={inAdmin ? undefined : 'camera'}
+          more={inAdmin ? undefined : phoneTabs.filter(underMore)}
+          adminLink={isAdmin ? { to: '/admin', label: tr('Admin Panel'), icon: <AdminIcon /> } : undefined}
+        />
+      )}
     </div>
   )
 }

@@ -29,11 +29,6 @@
 /* Hidden sidebar: icon only, still at the bottom right of the strip */
 .ds--collapsed .ds-admin-btn { margin-right: 0; padding: 0.5rem; }
 .ds--collapsed .ds-admin-label { display: none; }
-@media (max-width: 760px) {
-  .ds-admin-btn { margin-top: 0.75rem; }
-  /* phone, hidden sidebar (one row): at the right end of the row */
-  .ds--collapsed .ds-admin-btn { margin-top: 0; align-self: center; flex: none; }
-}
 
 /* "Admin Panel" heading over its menu */
 .ds-nav-heading {

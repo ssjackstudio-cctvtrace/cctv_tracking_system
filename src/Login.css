@@ -45,6 +45,7 @@
 
 .lg-card h1 { margin: 0 0 0.25rem; font-size: 1.4rem; }
 .lg-lead { margin: 0 0 1.25rem; color: #5d7079; font-size: 0.92rem; }
+@media (max-width: 760px) { .lg-card h1, .lg-lead { text-align: center; } } /* phone: like the other pages */
 
 .lg-error {
   margin: 0 0 1rem;

@@ -696,6 +696,7 @@ export const ZH: Record<string, string> = {
   // Place / Company / Admin Panel / Register (Dec 2026)
   "+ Add Company": "+ 添加公司",
   "Admin Panel": "管理面板",
+  "More": "更多",
   "Are you sure want to delete the company": "确定要删除公司",
   "At least 8 characters": "至少 8 个字符",
   "Back to Company Menu": "返回公司菜单",
@@ -1550,6 +1551,7 @@ export const MS: Record<string, string> = {
   // Place / Company / Admin Panel / Register (Dec 2026)
   "+ Add Company": "+ Tambah Syarikat",
   "Admin Panel": "Panel Admin",
+  "More": "Lagi",
   "Are you sure want to delete the company": "Adakah anda pasti mahu memadam syarikat",
   "At least 8 characters": "Sekurang-kurangnya 8 aksara",
   "Back to Company Menu": "Kembali ke Menu Syarikat",
