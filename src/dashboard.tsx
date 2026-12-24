@@ -64,6 +64,9 @@ const NAV: { key: PageKey; label: string; icon: ReactNode }[] = [
 
 const PHONE_MORE: PageKey[] = ['members', 'transactions']
 
+// Admin Panel tabs on a phone, left to right (Overview is the round button in the middle)
+const PHONE_ADMIN: AdminKey[] = ['company', 'place', 'overview', 'staff']
+
 // Admin Panel menu: /admin (Overview), /admin/company, /admin/place, /admin/staff
 const ADMIN_NAV: { key: AdminKey; label: string; icon: ReactNode }[] = [
   { key: 'overview', label: 'Overview', icon: <path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z" /> },
@@ -1117,7 +1120,7 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
   }, [pathname, activeNav])
 
   const phoneTabs: PhoneTab[] = inAdmin
-    ? ADMIN_NAV.map((n) => ({ ...n, to: adminPath(n.key), label: tr(n.label), active: activeAdmin === n.key }))
+    ? PHONE_ADMIN.flatMap((key) => ADMIN_NAV.filter((n) => n.key === key)).map((n) => ({ ...n, to: adminPath(n.key), label: tr(n.label), active: activeAdmin === n.key }))
     : NAV.map((n) => ({ ...n, to: `/${n.key}`, label: tr(n.label), active: activeNav === n.key }))
   const underMore = (t: PhoneTab) => !inAdmin && (PHONE_MORE as string[]).includes(t.key)
 
@@ -1420,9 +1423,11 @@ export default function Dashboard({ userName, fullName, role, isAdmin, onSignOut
           key={inAdmin ? 'admin' : 'main'}
           label={inAdmin ? tr('Admin Panel') : tr('Main')}
           tabs={phoneTabs.filter((t) => !underMore(t))}
-          centerKey={inAdmin ? undefined : 'camera'}
+          centerKey={inAdmin ? 'overview' : 'camera'}
+          centerLabel={inAdmin}
           more={inAdmin ? undefined : phoneTabs.filter(underMore)}
           adminLink={isAdmin ? { to: '/admin', label: tr('Admin Panel'), icon: <AdminIcon /> } : undefined}
+          backLink={inAdmin ? { to: '/dashboard', label: tr('Back to Dashboard'), icon: <BackIcon /> } : undefined}
         />
       )}
     </div>

@@ -5,7 +5,8 @@ import './Phonelayout.css'
 
 // Phone layout, used instead of the sidebar on a narrow screen:
 //   top bar    logo | (ADMIN PANEL) | profile icon, username, role → profile menu
-//   bottom bar the menu of the page as tabs (Main: the Camera tab is the round button in the middle)
+//   bottom bar the menu of the page as tabs; the middle one is a round button
+//              (Main: Camera, Admin Panel: Overview)
 // Same width as the @media (max-width: 760px) rules in the .css files.
 const PHONE = window.matchMedia('(max-width: 760px)')
 function subscribe(onChange: () => void) {
@@ -139,12 +140,14 @@ export function PhoneHeader({ logo, heading, roleIcon, userName, fullName, role,
 type PhoneTabsProps = {
   label: string // name of the menu, for screen readers
   tabs: PhoneTab[]
-  centerKey?: string // this tab is the round button (icon only)
+  centerKey?: string // this tab is the round button
+  centerLabel?: boolean // show the name under the round button (otherwise icon only)
   more?: PhoneTab[] // pages listed under a "More" tab at the end
   adminLink?: { to: string; label: string; icon: ReactNode } // last row of "More"
+  backLink?: { to: string; label: string; icon: ReactNode } // gold tab at the end
 }
 
-export function PhoneTabs({ label, tabs, centerKey, more, adminLink }: PhoneTabsProps) {
+export function PhoneTabs({ label, tabs, centerKey, centerLabel, more, adminLink, backLink }: PhoneTabsProps) {
   const [open, setOpen] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
   useCloseOutside(open, boxRef, () => setOpen(false))
@@ -154,6 +157,19 @@ export function PhoneTabs({ label, tabs, centerKey, more, adminLink }: PhoneTabs
     <nav className="ph-tabs" aria-label={label}>
       {tabs.map((t) => {
         const center = t.key === centerKey
+        if (center && centerLabel) {
+          return (
+            <Link
+              key={t.key}
+              to={t.to}
+              className="ph-tab ph-tab--center"
+              aria-current={t.active ? 'page' : undefined}
+            >
+              <span className={`ph-camera${t.active ? ' active' : ''}`}><TabIcon>{t.icon}</TabIcon></span>
+              <span>{t.label}</span>
+            </Link>
+          )
+        }
         return (
           <Link
             key={t.key}
@@ -203,6 +219,13 @@ export function PhoneTabs({ label, tabs, centerKey, more, adminLink }: PhoneTabs
             </div>
           )}
         </div>
+      )}
+
+      {backLink && (
+        <Link className="ph-tab ph-tab--back" to={backLink.to}>
+          {backLink.icon}
+          <span>{backLink.label}</span>
+        </Link>
       )}
     </nav>
   )

@@ -131,6 +131,28 @@
 .ph-camera svg { width: 30px; height: 30px; }
 .ph-camera.active { box-shadow: 0 0 0 4px var(--ds-lens); }
 
+/* Admin Panel: Overview is the round button, with its name under it and the bar curving over it */
+.ph-tab--center { position: relative; }
+.ph-tab--center .ph-camera { position: relative; flex: none; align-self: center; margin: -39.8px 0 3px; }
+.ph-tab--center::before {
+  content: '';
+  position: absolute;
+  top: -37px;
+  left: 50%;
+  box-sizing: border-box;
+  width: 72px;
+  height: 72px;
+  transform: translateX(-50%);
+  border: 1px solid #c9d3d0;
+  border-radius: 50%;
+  background: #fff;
+  clip-path: inset(0 0 39px 0); /* only the part above the bar */
+}
+/* Admin Panel: Back to Dashboard */
+.ph-tab--back { color: var(--ds-lens); font-weight: 600; }
+/* Very narrow phone: smaller names, so long words are not split */
+@media (max-width: 370px) { .ph-tabs .ph-tab { font-size: 0.6rem; } }
+
 /* "More": the other pages, above the tab */
 .ph-more { position: relative; }
 .ph-more-menu {
@@ -156,7 +178,7 @@
 .ph-more-menu a + a { border-top: 1px solid #c9d3d0; }
 .ph-more-menu svg { width: 20px; height: 20px; flex: none; }
 .ph-more-menu a.active { background: var(--ds-ink); color: #fff; }
-.ph-more-menu a.ph-more-admin { background: var(--ds-ink); color: var(--ds-lens); font-weight: 600; }
+.ph-more-menu a.ph-more-admin { background: #fff; color: var(--ds-lens); font-weight: 600; }
 
 .ph-logo:focus-visible,
 .ph-account-btn:focus-visible,
