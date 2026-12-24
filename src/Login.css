@@ -227,3 +227,36 @@
 /* Edge shows its own eye in password boxes: only ours is needed */
 .lg-grid .lg-pw input::-ms-reveal { display: none; }
 .lg-ok { margin: 0.5rem 0 1.25rem; padding: 0.7rem 0.9rem; border-radius: 6px; background: #d5f3ea; color: #12684f; line-height: 1.5; }
+
+/* ---------- Language: fixed at the bottom right of every page before signing in ---------- */
+.lg-lang {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 20;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid #5d7079;
+  border-radius: 8px;
+  background: #10202b;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+.lg-lang button {
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border: 0;
+  background: transparent;
+  color: #e6eef1;
+  font: inherit;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lg-lang button + button { border-left: 1px solid #5d7079; }
+.lg-lang button:hover { background: #18303f; }
+.lg-lang button.active { background: #f2a93b; color: #10202b; font-weight: 600; }
+.lg-lang button:focus-visible { outline: 2px solid #ffffff; outline-offset: -3px; }
+/* Room under the page, so its last button can be scrolled clear of the language buttons */
+.lg.lg-page { padding-bottom: 5rem; }
+@media (max-width: 760px) { .st:has(+ .lg-lang) { padding-bottom: 5rem; } }

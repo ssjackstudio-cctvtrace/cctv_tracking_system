@@ -3,7 +3,7 @@ import { supabase } from './lib/supabase'
 import { Logo } from './dashboard'
 import { formatPhone, isFullMobile } from './phone'
 import './Login.css'
-import { tr } from './i18n'
+import { getLang, tr } from './i18n'
 
 // Register: a staff without a user account creates one (username + password).
 //   Load details clicked   the name is in STAFF: staff no., phone, email, gender and date of
@@ -91,9 +91,12 @@ export default function RegisterPage({ onSignIn, onBack }: Props) {
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
 
+  // Browser tab title, in the chosen language
+  useEffect(() => {
+    document.title = tr('Register | Physical Retail Tracking System')
+  }, [getLang()])
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = tr('Register | Physical Retail Tracking System')
     supabase.rpc('register_staff_names').then(({ data }) => {
       setNames(((data ?? []) as { full_name: string }[]).map((r) => r.full_name))
     })

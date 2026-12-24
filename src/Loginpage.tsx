@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Logo } from './dashboard'
 import './Login.css'
-import { tr } from './i18n'
+import { getLang, tr } from './i18n'
 
 // Sign-in for every staff with a user account (public.user_account). Staff without
 // an account create one on the Register page. Only Active staff can sign in.
@@ -19,10 +19,13 @@ export default function LoginPage({ onSignIn, notice, onBack, onForgot }: Props)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  // Browser tab title for the sign-in page; start at the top even if the start page was scrolled
+  // Browser tab title, in the chosen language
+  useEffect(() => {
+    document.title = tr('Login | Physical Retail Tracking System')
+  }, [getLang()])
+  // Start at the top even if the start page was scrolled
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = tr('Login | Physical Retail Tracking System')
   }, [])
 
   async function onSubmit(e: FormEvent) {

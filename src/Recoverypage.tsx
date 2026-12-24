@@ -3,7 +3,7 @@ import { supabase } from './lib/supabase'
 import { Logo } from './dashboard'
 import { PasswordInput } from './Registerpage'
 import './Login.css'
-import { tr } from './i18n'
+import { getLang, tr } from './i18n'
 
 // Password Recovery (from "Forgot Password" on the sign-in page):
 //   1. username or email → Proceed → the staff's full name
@@ -19,9 +19,12 @@ export default function RecoveryPage({ onSignIn }: { onSignIn: () => void }) {
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
 
+  // Browser tab title, in the chosen language
+  useEffect(() => {
+    document.title = tr('Password Recovery | Physical Retail Tracking System')
+  }, [getLang()])
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = tr('Password Recovery | Physical Retail Tracking System')
   }, [])
 
   // Another username / email: start again

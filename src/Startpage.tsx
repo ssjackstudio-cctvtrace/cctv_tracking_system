@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Logo } from './dashboard'
 import './Startpage.css'
-import { tr } from './i18n'
+import { getLang, tr } from './i18n'
 import backgroundUrl from './assets/start-background.svg'
 
 // The shop picture with slow, soft motion: a point of light follows each customer's walking path
@@ -30,7 +30,7 @@ export default function StartPage({ onSignIn, onRegister }: Props) {
   // Browser tab title for the start page
   useEffect(() => {
     document.title = tr('Physical Retail Tracking System')
-  }, [])
+  }, [getLang()])
 
   return (
     <div className="st">

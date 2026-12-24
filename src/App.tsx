@@ -6,7 +6,7 @@ import StartPage from './Startpage'
 import RegisterPage from './Registerpage'
 import RecoveryPage from './Recoverypage'
 import './Login.css'
-import { tr, useLang } from './i18n'
+import { LANGS, setLang, tr, useLang } from './i18n'
 
 // The sign-in is kept PER BROWSER TAB (sessionStorage, not localStorage): several people can
 // be signed in to the same site in different tabs / windows, and signing in in one tab
@@ -58,6 +58,27 @@ function saveExpiresAt(time: number | null) {
   } catch {
     // storage blocked: the in-memory end time is still used
   }
+}
+
+// English / 中文 / Melayu: always at the bottom right of the start, sign-in, register and
+// password recovery pages (signed in, the choice is in the sidebar / profile menu)
+function LanguagePicker() {
+  const lang = useLang()
+  return (
+    <div className="lg-lang" role="group" aria-label={tr('Language')}>
+      {LANGS.map((l) => (
+        <button
+          key={l.code}
+          type="button"
+          className={lang === l.code ? 'active' : ''}
+          aria-pressed={lang === l.code}
+          onClick={() => setLang(l.code)}
+        >
+          {l.label}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 // Start on the intro page, then the admin sign-in page; show the dashboard only to signed-in admins
@@ -218,24 +239,27 @@ export default function App() {
   }
 
   if (!user) {
-    if (screen === 'register')
-      return <RegisterPage onSignIn={() => setScreen('login')} onBack={() => setScreen('start')} />
-    if (screen === 'recovery') return <RecoveryPage onSignIn={() => setScreen('login')} />
-    if (screen === 'start')
-      return <StartPage onSignIn={() => setScreen('login')} onRegister={() => setScreen('register')} />
     return (
-      <LoginPage
-        onSignIn={signIn}
-        notice={sessionNotice}
-        onForgot={() => {
-          setSessionNotice('')
-          setScreen('recovery')
-        }}
-        onBack={() => {
-          setSessionNotice('')
-          setScreen('start')
-        }}
-      />
+      <>
+        {screen === 'start' && <StartPage onSignIn={() => setScreen('login')} onRegister={() => setScreen('register')} />}
+        {screen === 'register' && <RegisterPage onSignIn={() => setScreen('login')} onBack={() => setScreen('start')} />}
+        {screen === 'recovery' && <RecoveryPage onSignIn={() => setScreen('login')} />}
+        {screen === 'login' && (
+          <LoginPage
+            onSignIn={signIn}
+            notice={sessionNotice}
+            onForgot={() => {
+              setSessionNotice('')
+              setScreen('recovery')
+            }}
+            onBack={() => {
+              setSessionNotice('')
+              setScreen('start')
+            }}
+          />
+        )}
+        <LanguagePicker />
+      </>
     )
   }
 
